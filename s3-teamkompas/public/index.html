@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S3 Teamkompas</title>
+<meta name="claude:search" content="Een werkapp voor scholen en teams die met Sociocratie 3.0 werken. Kringen melden spanningen, formuleren drivers, doorlopen stap voor stap een consentbesluit, zetten drivers door naar andere kringen en houden besluiten, domeinen, overlegagenda's en retrospectives bij, met een eenvoudige leerlingversie en een exporteerbaar verslag. Strak grijs-zwart ontwerp met een oranje wijzer op een horizontale processchaal. Ook bekend als governance-backlog, consenttool of kringoverleg-assistent.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+  <div class="wrap top">
+    <h1>S3 Teamkompas</h1>
+    <div class="kr" id="kr"></div>
+    <div id="status">Verbinden…</div>
+  </div>
+  <div class="wrap"><div class="alert" id="alert" hidden></div></div>
+</header>
+<nav aria-label="Onderdelen"><div class="wrap"><div id="tabs"></div><button type="button" id="meetBtn" class="b o" aria-pressed="false" title="Verbergt de kop en vergroot de tekst, voor op een groot scherm. Esc sluit.">Vergaderweergave</button></div></nav>
+<main class="band"><div class="wrap" id="main" tabindex="-1"><p class="mut">Laden…</p></div></main>
+<footer class="band"><div class="wrap">Gebaseerd op Sociocratie 3.0 (sociocracy30.org, CC BY-SA 4.0). <a href="#bronnen">Bronnen en licentie</a>. Gegevens worden gedeeld met iedereen die deze pagina mag bewerken.</div></footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="local.js"></script>
+<script src="core.js"></script>
+<script src="agenda.js"></script>
+<script src="leerling.js"></script>
+<script src="export.js"></script>
+<script src="rollen.js"></script>
+<script src="review.js"></script>
+<script src="voorstel.js"></script>
+<script>window.S3&&window.S3.start()</script>
+</body>
+</html>

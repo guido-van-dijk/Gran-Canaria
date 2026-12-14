@@ -17,6 +17,11 @@ Guidance for Claude Code (claude.ai/code) and other AI assistants working in thi
   - `env.js` builds the surroundings: the paved square, bike shed, trees, benches, street with cars, houses, and the outer skin of the atrium. It also exports `ENV_WALK` and `ENV_BLOCK`.
   - `agora.js` builds the Agora atrium behind the lobby, modelled on photos of the real hall. It has a glulam roof with round skylights, a timber volume with a grass roof, a curved yellow balcony with a winged statue and a stair, a cork cube with portholes, a mural with a climbing wall, a yellow food-trailer kantine, student-built desks, a globe and chessboard cabinets. It exports `AGORA_WALK` and `AGORA_BLOCK`. Walk rects can carry a floor height or a ramp function, and the player steps between floors that are less than 0.6 m apart.
   - `tour.js`, `walk.js`, `env.js` and `agora.js` are loaded only when the page is opened without `?capture`, so capture renders stay identical to the photo-matched view.
+- `s3-teamkompas/`: S3 Teamkompas, a web app that guides school teams through Sociocracy 3.0 (drivers, consent decision-making, evaluations, domains, roles, peer review, proposal forming, a student version). Its UI text is in Dutch.
+  - `public/` holds the app as plain scripts with no build step. `core.js` exposes `window.S3`, and the modules (`agenda.js`, `leerling.js`, `export.js`, `rollen.js`, `review.js`, `voorstel.js`) register on it.
+  - `public/local.js` provides the `window.claude` runtime outside claude.ai: shared storage through the server, a coach via `/api/ai`, and browser downloads.
+  - `server.js` is a Node server with no dependencies. It serves `public/`, stores data in `DATA_DIR/teamkompas.json` and pushes changes over Server-Sent Events. It reads `APP_PASSWORD` and `ANTHROPIC_API_KEY`, both optional.
+  - Run it with `docker compose up -d --build` or `node server.js`; both serve http://localhost:8080.
 - `.claude/skills/dream-loop/`: the vendored Dream Loop skill (MIT, achimala/dream-loop), used to iterate the visuals against a target image.
 - `.dream-loop/` (gitignored): the skill's working files, including `target.png`, captures and the capture/compare scripts.
 
