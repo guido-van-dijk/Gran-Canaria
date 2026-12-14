@@ -103,7 +103,7 @@ const evals=()=>S3.data.listDrivers(kr()).filter(overdue);
 const nextItem=(o,skip)=>o.items.find(id=>{const d=drv(id);return d&&id!==skip&&S3.data.inKring(d,kr())&&!decided(d)&&!o.besproken.includes(id)})||null;
 const mins=o=>o.items.reduce((s,id)=>s+(parseInt(o.tijdbox[id],10)||0),0);
 const sLabel=d=>S3.util.statusLabel?S3.util.statusLabel(d):stageOf(d.status).t;
-const chipStage=d=>`<span class="chip${d.status==='besluit'?' ok':''}">${esc(sLabel(d))}</span>`;
+const chipStage=d=>`<span class="chip" data-s="${esc(stageOf(d.status).k)}">${esc(sLabel(d))}</span>`;
 const chipPrio=d=>`<span class="chip${d.prio==='hoog'?' hot':''}">${esc(PRIO[d.prio||'middel']||'Middel')}</span>`;
 const plural=(n,a,b)=>n+' '+(n===1?a:b);
 const FASES=[['checkin','Check-in'],['agenda','Agendapunten'],['retro','Retrospective']];

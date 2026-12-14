@@ -181,7 +181,7 @@ function item(d){
   const st=stageOf(d.status);
   const meta=[d.melder?'gemeld door '+esc(d.melder):'',d.eigenaar?'trekker '+esc(d.eigenaar):'',d.gemaakt?nl(d.gemaakt):''].filter(Boolean).join(' · ');
   const bes=d.besluit?.tekst&&d.besluit?.datum?`<span class="bl"><b>Besluit ${nl(d.besluit.datum)}:</b> ${esc(d.besluit.tekst.length>110?d.besluit.tekst.slice(0,108)+'…':d.besluit.tekst)}</span>`:'';
-  return `<article class="item${open?' open':''}${S.justAdded===d.id?' new':''}" id="it-${d.id}"><button class="head" data-act="open" data-id="${d.id}" aria-expanded="${open}"><span class="t">${esc(title(d))}</span><span class="row">${herkomst(d)}<span class="chip${d.prio==='hoog'?' hot':''}">${PRIO[d.prio||'middel']}</span><span class="chip${d.status==='besluit'?' ok':''}">${esc(statusLabel(d))}</span></span>${meta?`<span class="m">${meta}</span>`:''}${bes}</button>${open?editor(d):''}</article>`;
+  return `<article class="item${open?' open':''}${S.justAdded===d.id?' new':''}" id="it-${d.id}" data-s="${esc(st.k)}"><button class="head" data-act="open" data-id="${d.id}" aria-expanded="${open}"><span class="t">${esc(title(d))}</span><span class="row">${herkomst(d)}<span class="chip${d.prio==='hoog'?' hot':''}">${PRIO[d.prio||'middel']}</span><span class="chip" data-s="${esc(st.k)}">${esc(statusLabel(d))}</span></span>${meta?`<span class="m">${meta}</span>`:''}${bes}</button>${open?editor(d):''}</article>`;
 }
 function editor(d){
   const id=d.id;const k='drv-'+id;
@@ -213,7 +213,7 @@ function vOverleg(){
   const top=runHook('overlegBoven',d);
   if(!d)return `${top}<h2>Eén driver bespreken</h2><p class="hint">Gebruik dit scherm tijdens het overleg, bijvoorbeeld gedeeld op het scherm. De facilitator loopt met de groep door de negen stappen van consentbesluitvorming, van doel tot besluit.</p>${pick}${cand.length?'':`<div class="empty"><h3>Nog niets om te bespreken</h3><p>Meld eerst een spanning in de backlog.</p><a href="#backlog">Naar de backlog</a></div>`}`;
   const o=normOverleg(S.drivers[d.id]);d.overleg=o;const stap=Math.min(o.stap||0,LAST);
-  const steps=`<ol class="steps" aria-label="Stappen van het consentbesluit" style="list-style:none;padding:0">${STEPS.map((s,i)=>{const why=blocked(d,i);return `<li style="display:contents"><button class="${i===stap?'on':i<stap?'done':''}" data-act="stap" data-i="${i}"${i===stap?' aria-current="step"':''}${why&&i>stap?` disabled title="${esc(why)}"`:''}><i>${i+1}</i><span>${s.t}</span></button></li>`}).join('')}</ol>`;
+  const steps=`<ol class="steps" aria-label="Stappen van het consentbesluit" style="list-style:none;padding:0;--p:${(stap/LAST).toFixed(3)}">${STEPS.map((s,i)=>{const why=blocked(d,i);return `<li style="display:contents"><button class="${i===stap?'on':i<stap?'done':''}" data-act="stap" data-i="${i}"${i===stap?' aria-current="step"':''}${why&&i>stap?` disabled title="${esc(why)}"`:''}><i>${i+1}</i><span>${s.t}</span></button></li>`}).join('')}</ol>`;
   const k=cur();
   const roles=[k.facilitator&&'facilitator '+esc(k.facilitator),k.notulist&&'notulist '+esc(k.notulist)].filter(Boolean).join(' · ');
   const nx=nextOf(d,stap);const nb=nx==null?'':blocked(d,nx);
@@ -268,9 +268,9 @@ function stepBody(d,stap){
   if(stap===4){
     if(noLeden)return noLeden;
     const n=v=>L.filter(m=>m.keuze===v).length;const open=L.filter(m=>!m.keuze).length;
-    return vs+`<div class="tally"><div><b>${n('consent')}</b>geen</div><div><b>${n('zorg')}</b>${n('zorg')===1?'zorg':'zorgen'}</div><div><b style="color:var(--accink)">${n('bezwaar')}</b>mogelijke bezwaren</div></div>
+    return vs+`<div class="tally"><div class="sg-geen"><b>${n('consent')}</b>geen</div><div class="sg-zorg"><b>${n('zorg')}</b>${n('zorg')===1?'zorg':'zorgen'}</div><div class="sg-bezwaar"><b>${n('bezwaar')}</b>mogelijke bezwaren</div></div>${segbar([['sg-geen','Geen',n('consent')],['sg-zorg',n('zorg')===1?'Zorg':'Zorgen',n('zorg')],['sg-bezwaar','Mogelijk bezwaar',n('bezwaar')],['sg-open','Nog te horen',open]],'Signalen',L.length)}
     ${open?`<p class="small mut">Nog ${open} van ${L.length} te horen. Tip: laat iedereen tegelijk een handteken geven.</p>`:''}${ledenBar}
-    ${L.map((m,i)=>`<div class="member"><div class="row sp"><b>${esc(m.lid)}</b><div class="seg" role="group" aria-label="Signaal van ${esc(m.lid)}">${KEUZES.map(([v,t])=>`<button data-act="keuze" data-id="${id}" data-i="${i}" data-v="${v}" class="${m.keuze===v?'on':''}" aria-pressed="${m.keuze===v}">${t}</button>`).join('')}</div></div>${m.keuze==='zorg'?`<div style="margin-top:10px">${fld('De zorg (mag kort, wordt bij stap 9 besproken)','drivers',id,`overleg.leden.${i}.tekst`,'area','','style="min-height:56px"')}</div>`:''}</div>`).join('')}
+    ${L.map((m,i)=>`<div class="member${m.keuze?' mk-'+m.keuze:''}"><div class="row sp"><b>${esc(m.lid)}</b><div class="seg" role="group" aria-label="Signaal van ${esc(m.lid)}">${KEUZES.map(([v,t])=>`<button data-act="keuze" data-id="${id}" data-i="${i}" data-v="${v}" class="${m.keuze===v?'on':''}" aria-pressed="${m.keuze===v}">${t}</button>`).join('')}</div></div>${m.keuze==='zorg'?`<div style="margin-top:10px">${fld('De zorg (mag kort, wordt bij stap 9 besproken)','drivers',id,`overleg.leden.${i}.tekst`,'area','','style="min-height:56px"')}</div>`:''}</div>`).join('')}
     ${L.length&&!open?(n('bezwaar')?`<p><b>${n('bezwaar')===1?'Er is 1 mogelijk bezwaar':'Er zijn '+n('bezwaar')+' mogelijke bezwaren'}.</b> Toets ze één voor één.</p><button class="b a" data-act="stap" data-i="5">Eerste argument toetsen</button>`:`<p><b>Niemand heeft een mogelijk bezwaar.</b> Er is een besluit.</p><button class="b a" data-act="stap" data-i="7">Naar vieren</button>`):''}`;
   }
   if(stap===5){
@@ -322,7 +322,7 @@ const EVAL=[
   {t:'Vervolg',h:'Spreek de volgende evaluatiedatum en vervolgacties af, en kijk naar gevolgen voor andere afspraken.'}];
 function evalWizard(d){
   const id=d.id,w=d.evalWiz||{},st=w.stap||0,b=d.besluit||{};
-  const steps=`<ol class="steps steps7" aria-label="Stappen van de evaluatie" style="list-style:none;padding:0">${EVAL.map((s,i)=>`<li style="display:contents"><button class="${i===st?'on':i<st?'done':''}" data-act="evalStap" data-id="${id}" data-i="${i}"${i===st?' aria-current="step"':''}><i>${i+1}</i><span>${s.t}</span></button></li>`).join('')}</ol>`;
+  const steps=`<ol class="steps steps7" aria-label="Stappen van de evaluatie" style="list-style:none;padding:0;--p:${(st/6).toFixed(3)}">${EVAL.map((s,i)=>`<li style="display:contents"><button class="${i===st?'on':i<st?'done':''}" data-act="evalStap" data-id="${id}" data-i="${i}"${i===st?' aria-current="step"':''}><i>${i+1}</i><span>${s.t}</span></button></li>`).join('')}</ol>`;
   let body='';
   if(st===0)body=`<div class="stmt"><p><b>Besluit:</b> ${esc(b.tekst||'')}</p>${b.uitkomst?`<p><b>Beoogde uitkomst:</b> ${esc(b.uitkomst)}</p>`:''}${b.criteria?`<p><b>Criteria:</b> ${esc(b.criteria)}</p>`:''}${b.monitoring?`<p><b>Metingen:</b> ${esc(b.monitoring)}</p>`:''}${(b.zorgen||[]).length?`<p><b>Zorgen bij het besluit:</b> ${b.zorgen.map(z=>esc(z.lid)+': '+esc(z.tekst||'(geen toelichting)')).join('; ')}</p>`:''}${(d.versies||[]).length?`<p class="small mut">${d.versies.length} eerdere ${d.versies.length===1?'versie':'versies'}</p>`:''}</div>`+chk('Iedereen heeft dit vooraf gelezen','drivers',id,'evalWiz.voorbereid');
   if(st===1)body=fld('Rapportages en cijfers','drivers',id,'evalWiz.rapport','area','','style="min-height:110px"');
@@ -338,7 +338,7 @@ function vBesluiten(){
   if(!ds.length)return `<h2>Besluitenlogboek</h2><div class="empty"><h3>Nog geen besluiten in deze kring</h3><p>Besluiten verschijnen hier zodra ze in het overleg zijn vastgelegd, met hun evaluatiedatum.</p></div>`;
   return `<h2>Besluitenlogboek</h2><p class="hint">Elk besluit is een experiment: goed genoeg voor nu, veilig genoeg om te proberen tot de evaluatie. Een bezwaar kan ook tegen een bestaand besluit worden ingebracht.</p>
   <div class="tbl"><table class="stack"><thead><tr><th>Besluit</th><th>Genomen</th><th>Evaluatie</th><th>Verantwoordelijke</th><th></th></tr></thead><tbody>
-  ${ds.map(d=>{const b=d.besluit;const od=overdue(d);return `<tr><td><b>${esc(title(d))}</b><br><span class="small mut">${esc(b.tekst||'')}</span>${b.uitkomst?`<br><span class="small"><b>Beoogde uitkomst:</b> ${esc(b.uitkomst)}</span>`:''}${b.criteria?`<br><span class="small"><b>Criteria:</b> ${esc(b.criteria)}</span>`:''}${b.monitoring?`<br><span class="small"><b>Metingen:</b> ${esc(b.monitoring)}</span>`:''}${zorgenHtml(b)}${(d.evaluaties||[]).map(e=>`<br><span class="small mut">${nl(e.datum)} · ${esc(e.uitkomst)}${e.notitie?': '+esc(e.notitie):''}</span>`).join('')}${(d.versies||[]).length?`<br><span class="small mut">Versie ${d.versies.length+1}</span>`:''}</td><td>${nl(b.datum)}</td><td>${d.status==='klaar'?`<span class="chip">${esc(statusLabel(d))}</span>`:od?`<span class="chip hot">${nl(b.evaluatie)}</span>`:nl(b.evaluatie)}</td><td>${esc(b.wie||'—')}</td><td class="na">${d.status==='klaar'?'':`<div class="row"><button class="b ${od?'a':'o'}" data-act="openEval" data-id="${d.id}">${d.evalWiz?'Verder evalueren':'Evalueren'}</button><button class="b o" data-act="bezwaarBesluit" data-id="${d.id}">Bezwaar inbrengen</button></div>`}</td></tr>${S.openEval===d.id?`<tr><td colspan="5">${evalWizard(d)}</td></tr>`:''}`}).join('')}
+  ${ds.map(d=>{const b=d.besluit;const od=overdue(d);return `<tr><td><b>${esc(title(d))}</b><br><span class="small mut">${esc(b.tekst||'')}</span>${b.uitkomst?`<br><span class="small"><b>Beoogde uitkomst:</b> ${esc(b.uitkomst)}</span>`:''}${b.criteria?`<br><span class="small"><b>Criteria:</b> ${esc(b.criteria)}</span>`:''}${b.monitoring?`<br><span class="small"><b>Metingen:</b> ${esc(b.monitoring)}</span>`:''}${zorgenHtml(b)}${(d.evaluaties||[]).map(e=>`<br><span class="small mut">${nl(e.datum)} · ${esc(e.uitkomst)}${e.notitie?': '+esc(e.notitie):''}</span>`).join('')}${(d.versies||[]).length?`<br><span class="small mut">Versie ${d.versies.length+1}</span>`:''}</td><td>${nl(b.datum)}</td><td>${d.status==='klaar'?`<span class="chip" data-s="klaar">${esc(statusLabel(d))}</span>`:od?`<span class="chip crit">${nl(b.evaluatie)}</span>`:b.evaluatie&&b.evaluatie<=plusDays(30)?`<span class="chip warn">${nl(b.evaluatie)}</span>`:nl(b.evaluatie)}</td><td>${esc(b.wie||'—')}</td><td class="na">${d.status==='klaar'?'':`<div class="row"><button class="b ${od?'a':'o'}" data-act="openEval" data-id="${d.id}">${d.evalWiz?'Verder evalueren':'Evalueren'}</button><button class="b o" data-act="bezwaarBesluit" data-id="${d.id}">Bezwaar inbrengen</button></div>`}</td></tr>${S.openEval===d.id?`<tr><td colspan="5">${evalWizard(d)}</td></tr>`:''}`}).join('')}
   </tbody></table></div>`;
 }
 
@@ -390,12 +390,12 @@ function vOrganisatie(){
   const stats=id=>{const ds=Object.values(S.drivers).filter(d=>inKring(d,id));return {open:ds.filter(d=>d.status!=='klaar'&&d.status!=='besluit').length,bes:ds.filter(d=>d.status==='besluit').length,od:ds.filter(overdue).length,in:ds.filter(d=>(d.herkomst||[]).length&&d.status!=='klaar').length}};
   const kids=p=>ks.filter(k=>(k.ouder||'')===p&&k.id!==p);
   const roots=ks.filter(k=>!k.ouder||!kringOf(k.ouder));
-  const tree=list=>`<ul class="tree">${list.map(k=>`<li><button data-act="goKring" data-id="${esc(k.id)}" class="${k.id===S.kring?'cur':''}">${esc(k.naam||'Naamloze kring')}</button>${k.vertegenwoordiger?` <span class="small mut">· vertegenwoordiger ${esc(k.vertegenwoordiger)}</span>`:''}${kids(k.id).length?tree(kids(k.id)):''}</li>`).join('')}</ul>`;
+  const tree=list=>`<ul class="tree">${list.map(k=>`<li><button data-act="goKring" data-id="${esc(k.id)}" class="${k.id===S.kring?'cur':''}"><span class="kdot kc${kSlot(k.id)}" aria-hidden="true"></span>${esc(k.naam||'Naamloze kring')}</button>${k.vertegenwoordiger?` <span class="small mut">· vertegenwoordiger ${esc(k.vertegenwoordiger)}</span>`:''}${kids(k.id).length?tree(kids(k.id)):''}</li>`).join('')}</ul>`;
   const soort=s=>(SOORTEN.find(x=>x[0]===s)||['',''])[1];
   return `<div class="grid g2"><div class="card"><h2>Structuur</h2><p class="small mut">Kringen en hun bovenliggende kring. Klik om naar een kring te gaan.</p>${tree(roots)}</div>
-  <section><h2>Alle kringen</h2><div class="org">${ks.map(k=>{const s=stats(k.id);return `<div class="kcard${k.id===S.kring?' cur':''}"><div class="row sp"><b>${esc(k.naam||'Naamloze kring')}</b><span class="chip">${esc(soort(k.soort)||'Team')}</span></div>
+  <section><h2>Alle kringen</h2><div class="org">${ks.map(k=>{const s=stats(k.id);return `<div class="kcard kc${kSlot(k.id)}${k.id===S.kring?' cur':''}"><div class="row sp"><b>${esc(k.naam||'Naamloze kring')}</b><span class="chip">${esc(soort(k.soort)||'Team')}</span></div>
     <span class="small mut">${(k.leden||[]).length} leden${k.facilitator?' · facilitator '+esc(k.facilitator):''}</span>
-    <div class="nums"><div><b>${s.open}</b>open</div><div><b>${s.bes}</b>besluiten</div><div><b class="${s.od?'hot':''}">${s.od}</b>evalueren</div></div>
+    ${stageBar(listDrivers(k.id),true)}<div class="nums"><div><b>${s.open}</b>open</div><div><b>${s.bes}</b>besluiten</div><div><b class="${s.od?'hot':''}">${s.od}</b>evalueren</div></div>
     ${s.in?`<span class="small"><span class="chip hot">${s.in} doorgezet</span></span>`:''}
     <button class="b o" data-act="goKring" data-id="${esc(k.id)}">Open kring</button></div>`}).join('')}</div></section></div>${orgOverview()}`;
 }
@@ -405,10 +405,20 @@ function orgOverview(){
   const ev=all.filter(d=>d.status==='besluit'&&d.besluit?.evaluatie&&d.besluit.evaluatie<=soon).sort((a,b)=>String(a.besluit.evaluatie).localeCompare(String(b.besluit.evaluatie)));
   const mv=all.filter(d=>(d.herkomst||[]).length&&d.status!=='klaar');
   const goBtn=d=>`<button class="b o" data-act="goKring" data-id="${esc(d.kring||HOOFD)}">Naar ${esc(kName(d.kring||HOOFD))}</button>`;
-  return `<div class="grid g2b" style="margin-top:24px"><section class="card"><h2>Evaluaties, komende 30 dagen</h2>${ev.length?`<div class="tbl"><table class="stack"><thead><tr><th>Besluit</th><th>Kring</th><th>Evaluatie</th><th></th></tr></thead><tbody>${ev.map(d=>`<tr><td>${esc(title(d))}</td><td>${esc(kName(d.kring||HOOFD))}</td><td>${overdue(d)?`<span class="chip hot">${nl(d.besluit.evaluatie)}</span>`:nl(d.besluit.evaluatie)}</td><td class="na">${goBtn(d)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">Geen evaluaties in de komende 30 dagen.</p>'}</section>
+  return `<div class="grid g2b" style="margin-top:24px"><section class="card"><h2>Evaluaties, komende 30 dagen</h2>${ev.length?`<div class="tbl"><table class="stack"><thead><tr><th>Besluit</th><th>Kring</th><th>Evaluatie</th><th></th></tr></thead><tbody>${ev.map(d=>`<tr><td>${esc(title(d))}</td><td>${esc(kName(d.kring||HOOFD))}</td><td>${overdue(d)?`<span class="chip crit">${nl(d.besluit.evaluatie)}</span>`:`<span class="chip warn">${nl(d.besluit.evaluatie)}</span>`}</td><td class="na">${goBtn(d)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">Geen evaluaties in de komende 30 dagen.</p>'}</section>
   <section class="card"><h2>Doorgezette drivers</h2>${mv.length?`<div class="tbl"><table class="stack"><thead><tr><th>Driver</th><th>Van, naar</th><th>Nu</th><th></th></tr></thead><tbody>${mv.map(d=>{const h=d.herkomst.slice(-1)[0];return `<tr><td>${esc(title(d))}</td><td>${esc(kName(h.van))}, ${esc(kName(h.naar))}</td><td>${esc(statusLabel(d))}</td><td class="na">${goBtn(d)}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="mut">Er zijn geen openstaande doorgezette drivers.</p>'}</section></div>`;
 }
 const plusDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+/* kleur per kring: vaste volgorde op aanmaak (hoofd eerst), zes kleuren, daarna grijs */
+function kSlot(id){const ids=kringIds().filter(x=>x!==HOOFD).sort((a,b)=>String(S.kringen[a]?.gemaakt||'').localeCompare(String(S.kringen[b]?.gemaakt||''))||a.localeCompare(b));const i=id===HOOFD?0:ids.indexOf(id)+1;return i>=0&&i<6?i+1:0}
+/* segmentbalk: parts = [[klasse,label,aantal]]; thin = zonder tekst */
+function segbar(parts,name,total,thin){
+  const tot=total??parts.reduce((a,p)=>a+p[2],0);
+  const desc=parts.filter(p=>p[2]).map(p=>p[1]+' '+p[2]).join(', ');
+  if(!tot)return `<div class="segbar${thin?' thin':''}" role="img" aria-label="${esc(name)}: nog niets"></div>`;
+  return `<div class="segbar${thin?' thin':''}" role="img" aria-label="${esc(name)}: ${esc(desc)}">${parts.filter(p=>p[2]).map(([c,l,n])=>{const pct=n/tot*100;return `<span class="${c}" style="flex:${n} 1 0" title="${esc(l)}: ${n}">${!thin&&pct>=12?n:''}</span>`}).join('')}</div>`+(thin?'':`<ul class="legend" aria-hidden="true">${parts.map(([c,l,n])=>`<li class="${c}">${esc(l)}${n&&n/tot*100>=12?'':` <b>${n}</b>`}</li>`).join('')}</ul>`);
+}
+const stageBar=(ds,thin)=>{const c={};for(const d of ds)c[d.status||'spanning']=(c[d.status||'spanning']||0)+1;return segbar(STAGES.map(s=>['lg-'+s.k,s.t,c[s.k]||0]),'Drivers per fase',null,thin)};
 
 addView({key:'backlog',label:'Backlog',order:10,render:vBacklog});
 addView({key:'overleg',label:'Overleg',order:20,render:vOverleg});
@@ -641,6 +651,6 @@ window.S3={
   state:S,start,render,addView,on,onSubmit,hook,runHook,subscribe,
   get ai(){return ai},ask,
   data:{put,remove,getDoc,cur,curDoc,kringen,kringOf,kName,setKring,listDrivers,drivers:sorted,inKring,ensureLeden,blocked,consentOK,allZorgen,HOOFD,get mode(){return S.mode}},
-  util:{$,esc,uid,today,ymd,plusMonths,plusDays,parse,nl,clone,fld,flash,title,stageOf,statusLabel,statement,overdue,ledenList,focusKey,STAGES,STEPS,SOORTEN,PRIO}
+  util:{kSlot,segbar,stageBar,$,esc,uid,today,ymd,plusMonths,plusDays,parse,nl,clone,fld,flash,title,stageOf,statusLabel,statement,overdue,ledenList,focusKey,STAGES,STEPS,SOORTEN,PRIO}
 };
 }
