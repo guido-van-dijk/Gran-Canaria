@@ -165,7 +165,7 @@ function body(id,r,stap){
       ${r.leider==='facilitator'?fld('Facilitator','reviews',id,'facilitator','select',facOpts):''}</div></div>
       <h4 style="margin:6px 0 2px">Wie geeft feedback?</h4><p class="small mut">Kies mensen met verschillende perspectieven op de rol.</p>
       <div class="rv-pick" role="group" aria-label="Deelnemers">${others.length?others.map(n=>{const on=(r.deelnemers||[]).includes(n);return `<button type="button" class="rv-tog" data-act="rvLid" data-v="${esc(n)}" aria-pressed="${on}">${esc(n)}${ext.includes(n)?' (extern)':''}</button>`}).join(''):`<span class="small mut">De kring heeft nog geen andere leden. Voeg ze toe onder <a href="#kring">Kring</a> of nodig hieronder iemand van buiten uit.</span>`}</div>
-      <form id="rvExtF" class="rv-ext"><label class="f" for="rvExt"><span>Iemand van buiten de kring uitnodigen</span><input id="rvExt" autocomplete="off" placeholder="Bijvoorbeeld: teamleider of collega van een andere sectie"></label><button class="b o">Uitnodigen</button></form>`;
+      <form id="rvExtF" class="rv-ext"><label class="f" for="rvExt"><span>Iemand van buiten de kring uitnodigen</span><input id="rvExt" autocomplete="off" placeholder="Bijvoorbeeld: ${esc(window.S3TAAL.T('extern'))}"></label><button class="b o">Uitnodigen</button></form>`;
   }
   if(stap===1){
     const rol=S.rollen?.[r.rol]||r.rolSnap||{};
@@ -177,7 +177,7 @@ function body(id,r,stap){
   if(stap===4){
     const p=r.plan||{};const A=p.acties||[];const k='rv-'+id;const out=U.ai[id];
     return `<details class="mv" style="margin-top:0"><summary>Verbeterpunten uit de review (${(r.verbeter||[]).length})</summary><ul>${(r.verbeter||[]).map(v=>`<li>${esc(ASPN[v.aspect]||'')}: ${esc(v.tekst)} <span class="mut">(${esc(v.wie)})</span></li>`).join('')}</ul></details>
-      ${S3.ai?`<div class="row" style="margin-bottom:12px"><button class="b o" data-act="rvCoach" data-id="${esc(id)}" ${S.busy[k]?'disabled':''}>${S.busy[k]?'Coach denkt na…':'Coach: maak een concept-plan van de verbeterpunten'}</button></div>`:''}
+      ${S3.ai?`<div class="row" style="margin-bottom:12px"><button class="b o" data-act="rvCoach" data-id="${esc(id)}" ${S.busy[k]?'disabled':''}>${S.busy[k]?'Coach denkt na…':'AI-coach: maak een concept-plan van de verbeterpunten'}</button></div>`:''}
       ${out?`<div class="ai"><p><b>Concept van de coach</b></p>${out.acties?.length?`<ul>${out.acties.map(a=>`<li>${esc(a.tekst)}${a.wie?' ('+esc(a.wie)+')':''}${a.steun?'. Steun: '+esc(a.steun):''}</li>`).join('')}</ul>`:''}${out.strategie?`<p><b>Aanpak:</b> ${esc(out.strategie)}</p>`:''}${out.roldefinitie?`<p><b>Roldefinitie:</b> ${esc(out.roldefinitie)}</p>`:''}${out.criteria?`<p><b>Criteria:</b> ${esc(out.criteria)}</p>`:''}<div class="row"><button class="b o" data-act="rvCoachTake" data-id="${esc(id)}">Overnemen in het plan</button><button class="b o" data-act="rvCoachDrop" data-id="${esc(id)}">Negeren</button></div><p class="small mut">Advies van de coach. Rolhouder en delegator beslissen.</p></div>`:''}
       <h4 style="margin:8px 0">Acties</h4>
       ${A.map((a,i)=>`<div class="rv-act"><div class="rv-ah"><b>Actie ${i+1}</b><button class="rv-x" data-act="rvActDel" data-id="${esc(id)}" data-i="${i}" aria-label="Actie ${i+1} verwijderen">Verwijderen</button></div>
@@ -310,7 +310,7 @@ S3.on('rvDel',b=>{const id=b.dataset.id;const r=S[COL]?.[id];if(!r)return false;
 S3.on('rvCoach',b=>{coach(b.dataset.id);return false});
 async function coach(id){
   const r=S[COL]?.[id];if(!r)return;const rol=S.rollen?.[r.rol]||r.rolSnap||{};
-  const v=await S3.ask('rv-'+id,`Je bent een coach in Sociocratie 3.0 op een Nederlandse school. Maak van de verbeterpunten uit een rolreview een concept-ontwikkelplan: een paar concrete, kleine acties met wie, en welke ondersteuning (ook van de delegator). Houd het kort en in helder Nederlands.
+  const v=await S3.ask('rv-'+id,`Je bent een coach in Sociocratie 3.0 ${window.S3TAAL.T('in')}. Maak van de verbeterpunten uit een rolreview een concept-ontwikkelplan: een paar concrete, kleine acties met wie, en welke ondersteuning (ook van de delegator). Houd het kort en in helder Nederlands.
 Antwoord uitsluitend met JSON: {"acties":[{"tekst":"...","wie":"...","steun":"..."}],"strategie":"aanpassing in de aanpak, of leeg","roldefinitie":"voorstel voor de roldefinitie, of leeg","criteria":"waaraan merken we dat het werkt"}
 Rol: ${JSON.stringify(rol.naam||'')}; doel ${JSON.stringify(rol.doel||'')}; rolhouder ${JSON.stringify(r.houder||'')}; delegator ${JSON.stringify(r.delegator||'')}.
 Waardering: ${JSON.stringify((r.waardering||[]).map(x=>(ASPN[x.aspect]||'')+': '+x.tekst))}

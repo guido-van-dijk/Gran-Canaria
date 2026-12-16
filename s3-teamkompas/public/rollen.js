@@ -60,13 +60,10 @@ const KRINGROL=[['','Geen kringrol'],['facilitator','Facilitator van de kring'],
 const TPL={
   facilitator:{naam:'Facilitator',kringRol:'facilitator',doel:'De kring heeft overleggen die effectief en gelijkwaardig verlopen, zodat besluiten met consent worden genomen.',verantwoordelijkheden:'Het overleg voorbereiden en leiden.\nRondes en het consentproces bewaken.\nZorgen dat iedereen gehoord wordt.\nDe tijd bewaken.',randvoorwaarden:'Neemt zelf geen inhoudelijke besluiten namens de kring.'},
   notulist:{naam:'Notulist',kringRol:'notulist',doel:'Besluiten en afspraken van de kring zijn vastgelegd en voor iedereen terug te vinden.',verantwoordelijkheden:'Besluiten, evaluatiedata en zorgen noteren.\nHet logboek bijhouden.\nHet verslag binnen twee werkdagen delen.',randvoorwaarden:'Noteert wat besloten is, zonder eigen interpretatie.'},
-  vertegenwoordiger:{naam:'Vertegenwoordiger',kringRol:'vertegenwoordiger',doel:'De belangen van deze kring worden meegenomen in de besluitvorming van de bovenliggende kring, en informatie stroomt in beide richtingen.',verantwoordelijkheden:'Deelnemen aan het besluitvormend overleg van de bovenliggende kring.\nAgendapunten inbrengen namens deze kring.\nMeedenken over voorstellen en zo nodig bezwaren inbrengen.\nTerugkoppelen aan deze kring.',randvoorwaarden:'Gekozen voor een beperkte termijn. Spreekt voor de kring, niet alleen voor zichzelf.'},
-  mentor:{naam:'Mentor-coördinator',doel:'Mentoren in het leerjaar werken volgens dezelfde afspraken en weten waar ze terechtkunnen, zodat elke leerling goede begeleiding krijgt.',verantwoordelijkheden:'Mentoroverleg voorbereiden en leiden.\nAanspreekpunt zijn voor mentoren en zorgcoördinator.\nNieuwe mentoren inwerken.',randvoorwaarden:'Binnen de afspraken van het zorgplan. Twee uur per week taakuren.'},
-  sectie:{naam:'Sectievoorzitter',doel:'De sectie maakt samen keuzes over het vak, zodat lessen, toetsen en materiaal op elkaar aansluiten.',verantwoordelijkheden:'Sectieoverleg plannen en leiden.\nPTA en toetsplanning bewaken.\nAanspreekpunt voor teamleider en andere secties.',randvoorwaarden:'Binnen het budget van de sectie en het schoolbrede toetsbeleid.'},
-  klas:{naam:'Klassenvertegenwoordiger',doel:'De stem van de klas komt in de leerlingenraad, en de klas hoort wat daar besproken is.',verantwoordelijkheden:'Ideeën en spanningen uit de klas ophalen.\nDeelnemen aan de leerlingenraad.\nTerugkoppelen in de mentorles.',randvoorwaarden:'Een schooljaar. Spreekt namens de klas, niet alleen voor zichzelf.'},
-  rooster:{naam:'Roostercontact',doel:'Roosterwijzigingen en wensen van het team komen op tijd en volledig bij de roostermaker.',verantwoordelijkheden:'Wensen van het team bundelen.\nWijzigingen doorgeven aan het team.\nAanspreekpunt voor de roostermaker.',randvoorwaarden:'Beslist niet zelf over het rooster.'}
+  vertegenwoordiger:{naam:'Vertegenwoordiger',kringRol:'vertegenwoordiger',doel:'De belangen van deze kring worden meegenomen in de besluitvorming van de bovenliggende kring, en informatie stroomt in beide richtingen.',verantwoordelijkheden:'Deelnemen aan het besluitvormend overleg van de bovenliggende kring.\nAgendapunten inbrengen namens deze kring.\nMeedenken over voorstellen en zo nodig bezwaren inbrengen.\nTerugkoppelen aan deze kring.',randvoorwaarden:'Gekozen voor een beperkte termijn. Spreekt voor de kring, niet alleen voor zichzelf.'}
 };
-const TPLKEYS=[['mentor','Mentor-coördinator'],['sectie','Sectievoorzitter'],['klas','Klassenvertegenwoordiger'],['rooster','Roostercontact']];
+const T=window.S3TAAL.T;
+const tpl=k=>TPL[k]||T('rollen')[k];
 const KRKEYS=[['facilitator','Facilitator'],['notulist','Notulist'],['vertegenwoordiger','Vertegenwoordiger']];
 const STAPPEN=[
   {t:'Rol',h:'Lees de rolbeschrijving voor: doel, verantwoordelijkheden en randvoorwaarden. Pas die samen aan als dat nodig is. Stuur de beschrijving bij voorkeur van tevoren rond. Spreek ook af welke kwaliteiten de rol vraagt. Laat niemand nu al zeggen wie hij wil.'},
@@ -150,7 +147,7 @@ function vRollen(){
   const alert=dueList.length?`<div class="rl-alert" role="status"><div><p><b>${dueList.length===1?'1 rol is':dueList.length+' rollen zijn'} verlopen of verloopt binnen 30 dagen.</b> Start op tijd een nieuwe selectie.</p><ul>${dueList.map(r=>`<li>${esc(r.naam||'Naamloze rol')}: ${due(r)==='verlopen'?'verlopen op':'loopt tot'} ${nl(r.termijnTot)}</li>`).join('')}</ul></div>${dueList.length===1?`<button class="b a" data-act="rlStart" data-id="${esc(dueList[0].id)}">Nieuwe selectie starten</button>`:''}</div>`:'';
   const form=`<div class="card"><h2>Rol toevoegen</h2><p class="small mut">Een rol is een afgebakend stuk verantwoordelijkheid dat de kring aan één persoon toevertrouwt, voor een beperkte termijn. De rolhouder kies je samen, via consent.</p>
     <form id="rlNew" class="row" style="align-items:flex-end;margin-bottom:6px"><label class="f" for="rlNaam" style="flex:1 1 180px;margin:0"><span>Naam van de rol</span><input id="rlNaam" autocomplete="off" required placeholder="Bijvoorbeeld: ICT-contact"></label><button class="b">Toevoegen</button></form>
-    <p class="rl-sub">Snelkeuze: schoolrollen</p><div class="rl-tpl">${TPLKEYS.map(([key,t])=>`<button type="button" class="b o" data-act="rlTpl" data-k="${key}">${t}</button>`).join('')}</div>
+    <p class="rl-sub">Snelkeuze: veelvoorkomende rollen</p><div class="rl-tpl">${Object.entries(T('rollen')).map(([key,r])=>[key,esc(r.naam)]).map(([key,t])=>`<button type="button" class="b o" data-act="rlTpl" data-k="${key}">${t}</button>`).join('')}</div>
     <p class="rl-sub">Snelkeuze: rollen van de kring</p><div class="rl-tpl">${KRKEYS.map(([key,t])=>`<button type="button" class="b o" data-act="rlTpl" data-k="${key}">${t}</button>`).join('')}</div>
     <p class="small mut">Een kringrol werkt na de selectie ook de kringinstellingen bij${k.vertegenwoordiger||k.facilitator?'':', zoals de facilitator en de vertegenwoordiger'}.</p></div>`;
   const list=rs.length?`<div class="list">${rs.map(item).join('')}</div>`
@@ -174,7 +171,7 @@ function detail(r){
   return `<div class="body">
     <div class="grid g2b"><div>${fld('Naam','rollen',id,'naam')}${fld('Kringrol','rollen',id,'kringRol','select',KRINGROL)}</div><div>${fld('Houder','rollen',id,'houder','text','Leeg als de rol open is.','list="leden" autocomplete="off"')}</div></div>
     ${fld('Doel','rollen',id,'doel','area','Waarom bestaat deze rol? Welke behoefte van de kring vervult ze?')}
-    ${S3.ai?`<div class="row" style="margin:-4px 0 14px"><button class="b o" data-act="rlAi" data-id="${esc(id)}" ${S.busy[bk]?'disabled':''}>${S.busy[bk]?'Coach denkt na…':'Coach: help doel en taken formuleren'}</button></div>`:''}
+    ${S3.ai?`<div class="row" style="margin:-4px 0 14px"><button class="b o" data-act="rlAi" data-id="${esc(id)}" ${S.busy[bk]?'disabled':''}>${S.busy[bk]?'Coach denkt na…':'AI-coach: help doel en taken formuleren'}</button></div>`:''}
     ${aiOut?`<div class="ai"><p><b>Doel:</b> ${esc(aiOut.doel)}</p><p><b>Verantwoordelijkheden:</b><br>${esc(aiOut.verantwoordelijkheden).replace(/\n/g,'<br>')}</p>${aiOut.randvoorwaarden?`<p><b>Randvoorwaarden:</b> ${esc(aiOut.randvoorwaarden)}</p>`:''}${aiOut.tip?`<p class="small mut">${esc(aiOut.tip)}</p>`:''}<div class="row"><button class="b o" data-act="rlAiTake" data-id="${esc(id)}">Overnemen</button><button class="b o" data-act="rlAiDrop" data-id="${esc(id)}">Weggooien</button></div><p class="small mut">Advies van de coach. De kring beslist.</p></div>`:''}
     <div class="grid g2b"><div>${fld('Verantwoordelijkheden','rollen',id,'verantwoordelijkheden','area','Wat doet de rolhouder? Eén taak per regel.')}</div><div>${fld('Randvoorwaarden','rollen',id,'randvoorwaarden','area','Grenzen: tijd, budget, waarover de rol niet beslist.')}</div></div>
     <div class="grid g2b">${fld('Houder sinds','rollen',id,'vanaf','date')}${fld('Termijn tot','rollen',id,'termijnTot','date')}</div>
@@ -247,7 +244,7 @@ function body(sid,s,r,stap){
     const w=vastWhy(s);
     return `<div class="rl-cand"><p class="small mut">Nieuwe rolhouder</p><p class="rl-big">${esc(s.kandidaat)}</p><p>${esc(r.naam||'')}</p></div>
     <div class="row" style="margin-bottom:14px"><button class="b o rl-tog" data-act="rlAccept" data-id="${esc(sid)}" aria-pressed="${!!s.aanvaard}">${esc(s.kandidaat)} neemt de rol aan</button></div>
-    <div class="grid g2b"><div><p class="rl-sub" style="margin-top:0">Vanaf</p><p>${nl(today())} (vandaag)</p></div>${fld('Termijn tot','selecties',sid,'termijnTot','date','Spreek een beperkte termijn af, bijvoorbeeld een schooljaar.')}</div>
+    <div class="grid g2b"><div><p class="rl-sub" style="margin-top:0">Vanaf</p><p>${nl(today())} (vandaag)</p></div>${fld('Termijn tot','selecties',sid,'termijnTot','date','Spreek een beperkte termijn af, bijvoorbeeld een jaar.')}</div>
     ${r.kringRol?`<p class="small mut">Dit is een kringrol: ${esc(s.kandidaat)} wordt ook ${esc(r.kringRol)} in de kringinstellingen.</p>`:''}
     <p class="why" id="rlVastWhy">${esc(w)}</p><button class="b a" id="rlVast" data-act="rlVast" data-id="${esc(sid)}" ${w?'disabled':''}>Rolhouder vastleggen</button>`;
   }
@@ -287,7 +284,7 @@ document.addEventListener('input',e=>{
 const saveSel=(id,s)=>S3.data.put('selecties',id,s,true);
 S3.on('rlOpen',b=>{const id=b.dataset.id;U.open=U.open===id?null:id});
 S3.on('rlTpl',b=>{
-  const key=b.dataset.k,t=TPL[key];if(!t)return false;
+  const key=b.dataset.k,t=tpl(key);if(!t)return false;
   if(t.kringRol){const ex=rollen().find(r=>r.kringRol===t.kringRol);if(ex){U.open=ex.id;flash('Deze kring heeft al een rol '+t.naam.toLowerCase()+'. Die is nu geopend.');setTimeout(()=>document.getElementById('rl-'+ex.id)?.scrollIntoView({block:'start'}),0);return}}
   const id=newRol({...t});U.open=id;flash('Rol '+t.naam+' toegevoegd. Pas de beschrijving aan waar nodig.');
   setTimeout(()=>document.getElementById('rl-'+id)?.scrollIntoView({block:'start'}),0);
@@ -298,7 +295,7 @@ S3.onSubmit('rlNew',()=>{
   const f=document.getElementById('f-rollen-'+id+'-doel');if(f)f.focus();
   flash('Rol '+n+' toegevoegd. Beschrijf nu het doel.');
 });
-S3.on('rlSeed',()=>{const id=newRol({...TPL.mentor,termijnTot:S3.util.plusDays(20),houder:'',status:'open'});U.open=id;flash('Voorbeeldrol geladen. Verwijder hem wanneer je wilt.')});
+S3.on('rlSeed',()=>{const id=newRol({...Object.values(T('rollen'))[0],termijnTot:S3.util.plusDays(20),houder:'',status:'open'});U.open=id;flash('Voorbeeldrol geladen. Verwijder hem wanneer je wilt.')});
 S3.on('rlDel',b=>{
   const id=b.dataset.id;const copy=clone(S.rollen[id]);if(!copy)return;
   S3.data.remove('rollen',id);if(U.open===id)U.open=null;
@@ -373,7 +370,7 @@ S3.on('rlAi',b=>{
   const id=b.dataset.id,r=S.rollen[id];if(!r||!S3.ai)return false;
   const k=S3.data.cur();
   (async()=>{
-    const v=await S3.ask('rl-'+id,`Je bent een coach in Sociocratie 3.0 op een Nederlandse school. Help een rolbeschrijving te formuleren voor de rol hieronder in de kring ${JSON.stringify(k.naam||'')}. Het doel beschrijft de behoefte waarop de rol reageert (de driver), niet de taken. Verantwoordelijkheden: 3 tot 5 korte regels. Randvoorwaarden: grenzen van de rol. Helder, kort Nederlands.
+    const v=await S3.ask('rl-'+id,`Je bent een coach in Sociocratie 3.0 ${T('in')}. Help een rolbeschrijving te formuleren voor de rol hieronder in de kring ${JSON.stringify(k.naam||'')}. Het doel beschrijft de behoefte waarop de rol reageert (de driver), niet de taken. Verantwoordelijkheden: 3 tot 5 korte regels. Randvoorwaarden: grenzen van de rol. Helder, kort Nederlands.
 Antwoord uitsluitend met JSON: {"doel":"...","verantwoordelijkheden":"regel 1\\nregel 2\\nregel 3","randvoorwaarden":"...","tip":"één zin tip voor de kring"}
 Rol: ${JSON.stringify(r.naam||'')}
 Huidig doel: ${JSON.stringify(r.doel||'')}

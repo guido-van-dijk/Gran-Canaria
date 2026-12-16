@@ -4,12 +4,13 @@ if(window.S3){
 const S3=window.S3,S=S3.state,D=S3.data;
 const {esc,nl,today,parse,ymd,plusMonths,plusDays,STAGES,flash,title,stageOf,statusLabel,overdue,clone}=S3.util;
 
-const COLS=['drivers','domeinen','kringen','overleggen','lgroepen','lpunten','rollen','selecties','reviews','voorstellen'];
+const COLS=['drivers','domeinen','kringen','overleggen','lgroepen','lpunten','rollen','selecties','reviews','voorstellen','instellingen'];
 const OPEN=['spanning','driver','voorstel','consent'];
 const MIN_LT=3; // minimaal aantal besluiten voor een betrouwbare doorlooptijd
-const SOON=30;  // evaluaties binnen zoveel dagen tonen in het schoolleidersoverzicht
-const PER=[['maand','Laatste maand'],['kwartaal','Laatste kwartaal'],['jaar','Dit schooljaar'],['alles','Alles']];
+const SOON=30;  // evaluaties binnen zoveel dagen tonen in het leidingoverzicht
+const PER=[['maand','Laatste maand'],['kwartaal','Laatste kwartaal'],['jaar','Dit jaar'],['alles','Alles']];
 const BER=[['kring','Huidige kring'],['alle','Alle kringen']];
+const T=window.S3TAAL.T,perNaam=p=>p[0]==='jaar'?T('jaar'):p[1];
 const X={bereik:'kring',periode:'jaar',dl:undefined,copy:null,copyFocus:false,focusAfter:null,restore:null,sum:null};
 
 /* ---------- stijl ---------- */
@@ -69,7 +70,7 @@ const word=(n,een,meer)=>n===1?een:meer;
 function periodStart(p){
   if(p==='maand')return plusMonths(-1);
   if(p==='kwartaal')return plusMonths(-3);
-  if(p==='jaar'){const t=parse(today());const y=t.getMonth()>=7?t.getFullYear():t.getFullYear()-1;return ymd(new Date(y,7,1))}
+  if(p==='jaar'){const t=parse(today());const y=t.getMonth()>=T('jaarStart')?t.getFullYear():t.getFullYear()-1;return ymd(new Date(y,T('jaarStart'),1))}
   return '';
 }
 const inP=(s,start)=>typeof s==='string'&&!!parse(s)&&s>=start;
@@ -106,13 +107,13 @@ function model(){
   const besAll=all.filter(d=>inP(d.besluit?.datum,start));
   const lt=besAll.map(d=>days(d.gemaakt,d.besluit.datum)).filter(v=>v!=null).sort((a,b)=>a-b);
   const med=lt.length?(lt.length%2?lt[(lt.length-1)/2]:(lt[lt.length/2-1]+lt[lt.length/2])/2):null;
-  const perLabel=PER.find(p=>p[0]===X.periode)[1];
+  const perLabel=perNaam(PER.find(p=>p[0]===X.periode));
   const fasen=[];
   for(const s of STAGES){
     if(s.k==='klaar'){fasen.push({t:s.t,n:all.filter(d=>d.status==='klaar'&&!d.gesloten).length},{t:'Gesloten zonder besluit',n:all.filter(isClosed).length})}
     else fasen.push({t:s.t,n:all.filter(d=>st(d)===s.k).length});
   }
-  /* overzicht voor de schoolleider (alleen bij alle kringen) */
+  /* overzicht voor de leiding (alleen bij alle kringen) */
   let lead=null;
   if(alle){
     const soon=plusDays(SOON),td=today();
@@ -163,7 +164,7 @@ function domeinBlocks(d){
 }
 function leadBlocks(m){
   const L=m.lead,B=[];
-  B.push({h:0,t:'Overzicht voor de schoolleider'});
+  B.push({h:0,t:'Overzicht voor '+T('leider')});
   B.push({p:`Wat over alle kringen heen aandacht vraagt. Evaluaties: stand van vandaag, tot en met ${nl(L.soon)}. Doorgezette drivers: ${m.start?'doorgezet in deze periode':'alle'}, met hun huidige status.`});
   B.push({h:1,t:`Evaluaties te doen (${L.ev.length})`});
   if(!L.ev.length)B.push({p:`Geen besluiten over hun evaluatiedatum of te evalueren binnen ${SOON} dagen.`});
@@ -324,7 +325,7 @@ document.addEventListener('change',async e=>{
 async function aiSum(){
   const m=model(),key=selKey();
   const titels=m.ks.flatMap(k=>k.bes.map(d=>(m.alle?k.naam+': ':'')+title(d))).slice(0,40);
-  const v=await S3.ask('exSum',`Je schrijft voor een Nederlandse school een korte bestuurlijke samenvatting van het werk van een of meer kringen die met Sociocratie 3.0 werken, bedoeld voor MR, MT of verantwoording. Gebruik alleen de gegevens hieronder, verzin niets, noem geen namen van personen. Helder, zakelijk Nederlands, maximaal 120 woorden, geen opsommingstekens. Wees eerlijk als er weinig gegevens zijn.
+  const v=await S3.ask('exSum',`Je schrijft ${T('in')} een korte bestuurlijke samenvatting van het werk van een of meer kringen die met Sociocratie 3.0 werken, bedoeld voor ${T('lezers')}. Gebruik alleen de gegevens hieronder, verzin niets, noem geen namen van personen. Helder, zakelijk Nederlands, maximaal 120 woorden, geen opsommingstekens. Wees eerlijk als er weinig gegevens zijn.
 Antwoord uitsluitend met JSON: {"samenvatting":"..."}
 Bereik: ${JSON.stringify(m.scope)}. Periode: ${JSON.stringify(m.periode)}.
 Gemelde spanningen: ${m.k.spanningen}. Genomen besluiten: ${m.k.besluiten}. Uitgevoerde evaluaties: ${m.k.evaluaties}. Besluiten over hun evaluatiedatum: ${m.k.over}. Mediane doorlooptijd spanning tot besluit: ${m.k.med==null?'onbekend':m.k.med+' dagen'} (op basis van ${m.k.nLt} besluiten).
@@ -399,7 +400,7 @@ function restoreHtml(){
   const r=X.restore;
   if(!r)return '';
   if(r.error)return `<div class="ai" role="alert"><p><b>${esc(r.name||'Bestand')}:</b> ${esc(r.error)}</p><button type="button" class="b o" data-act="exRestoreCancel">Sluiten</button></div>`;
-  const names={drivers:['driver','drivers'],domeinen:['domein','domeinen'],kringen:['kring','kringen'],overleggen:['overleg','overleggen'],lgroepen:['leerlinggroep','leerlinggroepen'],lpunten:['leerlingpunt','leerlingpunten'],rollen:['rol','rollen'],selecties:['selectie','selecties'],reviews:['rolreview','rolreviews'],voorstellen:['voorstelproces','voorstelprocessen']};
+  const names={drivers:['driver','drivers'],domeinen:['domein','domeinen'],kringen:['kring','kringen'],overleggen:['overleg','overleggen'],lgroepen:['leerlinggroep','leerlinggroepen'],lpunten:['leerlingpunt','leerlingpunten'],rollen:['rol','rollen'],selecties:['selectie','selecties'],reviews:['rolreview','rolreviews'],voorstellen:['voorstelproces','voorstelprocessen'],instellingen:['instelling','instellingen']};
   return `<div class="ai"><p><b>Back-up ${esc(r.name)}</b> bevat:</p><ul>${Object.entries(r.counts).map(([c,n])=>`<li>${esc(plural(n,...(names[c]||[c,c])))}</li>`).join('')}</ul>
     ${r.over?`<p>${plural(r.over,'document bestaat','documenten bestaan')} al en ${r.over===1?'wordt':'worden'} overschreven.</p>`:''}
     ${r.bad?`<p>${plural(r.bad,'onderdeel is','onderdelen zijn')} ongeldig en ${r.bad===1?'wordt':'worden'} overgeslagen.</p>`:''}
@@ -430,11 +431,11 @@ function view(){
     ${X.dl?`<div class="ex-btns" style="margin-bottom:10px"><button type="button" class="b o" id="exBackup" data-act="exBackup">Back-up (JSON) downloaden</button></div>`:''}
     <label class="f ex-file" for="exFile"><span>Back-up terugzetten</span><em>Kies een eerder gemaakt back-upbestand. Je ziet eerst wat erin staat.</em><input type="file" id="exFile" accept=".json,application/json"></label>
     ${restoreHtml()}</div>`;
-  const coach=S3.ai?`<div class="row" style="margin-bottom:12px"><button type="button" class="b o" id="exAi" data-act="exAi" ${busy?'disabled':''}>${busy?'Coach denkt na…':'Coach: schrijf een samenvatting'}</button><span class="small mut">Op basis van de cijfers en besluittitels hierboven. Controleer de tekst altijd.</span></div>`:'';
+  const coach=S3.ai?`<div class="row" style="margin-bottom:12px"><button type="button" class="b o" id="exAi" data-act="exAi" ${busy?'disabled':''}>${busy?'Coach denkt na…':'AI-coach: schrijf een samenvatting'}</button><span class="small mut">Op basis van de cijfers en besluittitels hierboven. Controleer de tekst altijd.</span></div>`:'';
   const rep=`<div class="card ex-rep"><div class="row sp"><h2 style="margin:0">${esc(docTitle(m))}</h2><span class="small mut">Periode: ${esc(m.periode)} · opgesteld ${esc(nl(m.datum))}</span></div>
     <div style="margin-top:14px">${coach}</div>${toHtml(reportBlocks(m),{base:3,screen:true})}</div>`;
   const empty=m.leeg?`<div class="empty" style="margin-top:16px"><h3>Nog niets te rapporteren</h3><p>${m.alle?'Er zijn nog geen drivers of domeinen.':'Deze kring heeft nog geen drivers of domeinen.'} Meld een spanning in de <a href="#backlog">backlog</a>.</p></div>`:'';
-  return `<h2>Verslag en export</h2><p class="hint">Een overzicht voor MR, MT of verantwoording: kerncijfers, genomen besluiten met zorgen, domeinen en wat nog openstaat.${m.alle?' Bovenaan staat wat over alle kringen heen aandacht vraagt.':''}</p>
+  return `<h2>Verslag en export</h2><p class="hint">Een overzicht voor ${esc(T('lezers'))}: kerncijfers, genomen besluiten met zorgen, domeinen en wat nog openstaat.${m.alle?' Bovenaan staat wat over alle kringen heen aandacht vraagt.':''}</p>
   <div class="grid"><div class="card">${sel}${kpi}${empty||charts}</div>${ex}${m.leeg?'':rep}</div>`;
 }
 function after(main){

@@ -1,6 +1,6 @@
 # S3 Teamkompas
 
-Een webapp die teams begeleidt bij het werken met Sociocratie 3.0: spanningen en drivers, het consentbesluit in negen stappen, evaluaties, domeinen, rollen, rolreview, voorstel vormen en een leerlingversie.
+Een webapp die teams begeleidt bij het werken met Sociocratie 3.0: spanningen en drivers, het consentbesluit in negen stappen, evaluaties, domeinen, rollen, rolreview en voorstel vormen.
 
 Met deze server delen collega's dezelfde gegevens. Wat de een invult, ziet de ander direct.
 
@@ -18,15 +18,21 @@ Zet de instellingen in een bestand `.env` naast `docker-compose.yml`:
 
 ```env
 APP_PASSWORD=een-goed-wachtwoord
-ANTHROPIC_API_KEY=
-AI_MODEL=claude-sonnet-5-5
+AZURE_OPENAI_ENDPOINT=https://<resource>.openai.azure.com
+AZURE_OPENAI_API_KEY=
+AZURE_OPENAI_DEPLOYMENT=
 ```
 
 | Instelling | Wat het doet |
 |---|---|
 | `APP_PASSWORD` | Schermt de app af met één gedeeld wachtwoord. De browser vraagt erom, en de gebruikersnaam mag je vrij kiezen. Zet dit altijd als de server buiten een vertrouwd netwerk bereikbaar is. |
-| `ANTHROPIC_API_KEY` | Zet de coach aan, zodat de coachknoppen verschijnen. Zonder sleutel werkt alles behalve de coach. |
-| `AI_MODEL` | Het model voor de coach. |
+| `AZURE_OPENAI_ENDPOINT` | Adres van je eigen Azure-resource. Vul de drie Azure-instellingen samen in; bij een of twee blijft de coach uit. |
+| `AZURE_OPENAI_API_KEY` | Sleutel van die resource. Zet hem alleen in `.env`, nooit in git. |
+| `AZURE_OPENAI_DEPLOYMENT` | Naam van de modelimplementatie in Azure. Kies in Azure het type Data Zone Standard voor verwerking binnen de EU-gegevensgrens. |
+| `ANTHROPIC_API_KEY` | Alternatief: coach rechtstreeks via Anthropic. Geldt alleen als Azure leeg is. |
+| `AI_MODEL` | Het Claude-model bij gebruik van Anthropic (standaard `claude-sonnet-5-5`). |
+
+Zonder AI-instellingen werkt alles behalve de coach.
 
 ## Zonder Docker
 
@@ -50,12 +56,19 @@ De gegevens komen dan in de map `data/`.
   docker compose cp teamkompas:/data/teamkompas.json ./backup.json
   ```
 
+## Uitleg, demo en video
+
+- **Uitleg:** de tab Uitleg legt Sociocratie 3.0 en de app uit. Boven elk onderdeel staat een korte uitleg.
+- **Demo:** open http://localhost:8080/?demo voor een verzonnen organisatie. Er wordt niets bewaard. De AI-coach werkt daar wel echt, als die is ingesteld.
+- **Video:** `public/video/instructie.mp4`, ook te openen vanuit de tab Uitleg.
+- **Soort organisatie:** kies onder Organisatie tussen algemeen, onderwijs, zorg en overheid. De voorbeelden, kringsoorten, rollen en de AI-coach passen zich aan. Andere woorden toevoegen kan in `public/taal.js`.
+
 ## Goed om te weten
 
 - **Gelijktijdig bewerken:** de app bewaart per item. Bewerken twee mensen tegelijk hetzelfde item, dan geldt de laatste wijziging.
 - **Wachtwoord, geen accounts:** iedereen met het wachtwoord kan alles zien en wijzigen. Er zijn geen accounts per persoon.
 - **Bereikbaar via internet:** zet de app dan achter een reverse proxy met HTTPS, zoals Caddy, Traefik of nginx. Zonder HTTPS gaat het wachtwoord onversleuteld over het netwerk.
-- **Privacy:** de app kan namen van collega's en leerlingen bevatten. Zet hem op een server van de school en maak afspraken over bewaren, volgens de AVG.
+- **Privacy:** de app kan namen en situaties van collega's bevatten. Zet hem op een server van je eigen organisatie en maak afspraken over bewaren, volgens de AVG.
 - **Zonder server:** open je `public/index.html` zonder de server, dan werkt de app alleen in die ene browser. Downloads en back-ups werken dan wel.
 
 ## Bronnen en licentie
