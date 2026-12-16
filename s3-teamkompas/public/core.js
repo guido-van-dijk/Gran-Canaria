@@ -387,19 +387,8 @@ function vKring(){
 function isDescendant(a,b){let x=kringOf(a),n=0;while(x&&x.ouder&&n++<50){if(x.ouder===b)return true;x=kringOf(x.ouder)}return false}
 
 function vOrganisatie(){
-  const ks=kringen();
-  const stats=id=>{const ds=Object.values(S.drivers).filter(d=>inKring(d,id));return {open:ds.filter(d=>d.status!=='klaar'&&d.status!=='besluit').length,bes:ds.filter(d=>d.status==='besluit').length,od:ds.filter(overdue).length,in:ds.filter(d=>(d.herkomst||[]).length&&d.status!=='klaar').length}};
-  const kids=p=>ks.filter(k=>(k.ouder||'')===p&&k.id!==p);
-  const roots=ks.filter(k=>!k.ouder||!kringOf(k.ouder));
-  const tree=list=>`<ul class="tree">${list.map(k=>`<li><button data-act="goKring" data-id="${esc(k.id)}" class="${k.id===S.kring?'cur':''}"><span class="kdot kc${kSlot(k.id)}" aria-hidden="true"></span>${esc(k.naam||'Naamloze kring')}</button>${k.vertegenwoordiger?` <span class="small mut">· vertegenwoordiger ${esc(k.vertegenwoordiger)}</span>`:''}${kids(k.id).length?tree(kids(k.id)):''}</li>`).join('')}</ul>`;
-  const soort=soortNaam;
-  return `<div class="grid g2"><div class="card"><h2>Structuur</h2><p class="small mut">Kringen en hun bovenliggende kring. Klik om naar een kring te gaan.</p>${tree(roots)}
-  <label class="f" for="orgSoort" style="margin-top:18px"><span>Soort organisatie</span><em>Past de voorbeelden, kringsoorten, rollen en de AI-coach aan. Geldt voor iedereen.</em><select id="orgSoort">${window.S3TAAL.keuzes.map(([v,t])=>`<option value="${v}"${v===window.S3TAAL.soort()?' selected':''}>${esc(t)}</option>`).join('')}</select></label></div>
-  <section><h2>Alle kringen</h2><div class="org">${ks.map(k=>{const s=stats(k.id);return `<div class="kcard kc${kSlot(k.id)}${k.id===S.kring?' cur':''}"><div class="row sp"><b>${esc(k.naam||'Naamloze kring')}</b><span class="chip">${esc(soort(k.soort)||'Team')}</span></div>
-    <span class="small mut">${(k.leden||[]).length} leden${k.facilitator?' · facilitator '+esc(k.facilitator):''}</span>
-    ${stageBar(listDrivers(k.id),true)}<div class="nums"><div><b>${s.open}</b>open</div><div><b>${s.bes}</b>besluiten</div><div><b class="${s.od?'hot':''}">${s.od}</b>evalueren</div></div>
-    ${s.in?`<span class="small"><span class="chip hot">${s.in} doorgezet</span></span>`:''}
-    <button class="b o" data-act="goKring" data-id="${esc(k.id)}">Open kring</button></div>`}).join('')}</div></section></div>${orgOverview()}`;
+  return `${window.S3.cirkels?.view()||''}${orgOverview()}
+  <div class="card" style="margin-top:24px"><label class="f" for="orgSoort"><span>Soort organisatie</span><em>Past de voorbeelden, kringsoorten, rollen en de AI-coach aan. Geldt voor iedereen.</em><select id="orgSoort">${window.S3TAAL.keuzes.map(([v,t])=>`<option value="${v}"${v===window.S3TAAL.soort()?' selected':''}>${esc(t)}</option>`).join('')}</select></label></div>`;
 }
 function orgOverview(){
   const all=listDrivers(null);

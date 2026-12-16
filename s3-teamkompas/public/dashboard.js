@@ -1,10 +1,11 @@
-/* dashboard: tab #overzicht. Alleen lezen: kerncijfers, doorstroom, kringen, evaluaties en termijnen, activiteit. */
+/* dashboard: tab #overzicht. Eerst wat nu aandacht vraagt, met een knop erheen, en de kringen als cirkels met hun status.
+   Daaronder de weg van spanning tot besluit en de komende 30 dagen. Tabellen en tijdlijn staan ingeklapt onder 'Alle cijfers'. */
 {
 const S3=window.S3;
 const S=S3.state;
 const {esc,nl,today,plusDays,parse,title,stageOf,overdue,STAGES,kSlot,segbar,stageBar}=S3.util;
 const D=S3.data;
-const U={scope:'org'};
+const U={scope:'org',alles:false,cijfers:false};
 const OPEN=['spanning','driver','voorstel','consent'];
 
 const css=`
@@ -15,22 +16,12 @@ const css=`
 .db-scope button+button{border-left:1px solid var(--line)}
 .db-scope button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .db-scope button:focus-visible{outline:2px solid var(--acc);outline-offset:-3px}
-.db-kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));margin-bottom:20px}
-@media(max-width:600px){.db-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.db-tile{padding:12px}.db-tile .v{font-size:28px}.db-scope{display:flex;width:100%}.db-scope button{flex:1 1 50%;white-space:normal;max-width:none;line-height:1.25}
+@media(max-width:600px){.db-scope{display:flex;width:100%}.db-scope button{flex:1 1 50%;white-space:normal;max-width:none;line-height:1.25}
 .db-k,.db-a{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:12px}.db-k td:nth-child(1),.db-k td:nth-child(2),.db-k td:nth-child(6),.db-a td:nth-child(1){grid-column:1/-1}.db-k td:nth-child(7){grid-column:1/-1}.db-ev li>.b{justify-self:start}}
-.db-tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 16px;display:grid;gap:2px;align-content:start;position:relative;overflow:hidden}
-.db-tile::before{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:var(--tc,transparent)}
-.db-tile.t-crit{--tc:var(--crit)}.db-tile.t-warn{--tc:var(--warn)}.db-tile.t-acc{--tc:var(--acc)}
-.db-tile .l{font-size:14px;color:var(--mut);font-weight:500}
-.db-tile .v{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.02em}
-.db-tile .m{font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:24px}
 .db-grid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr);margin-bottom:20px;align-items:start}
 @media(min-width:1000px){.db-grid.two{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
 .db-card h2{font-size:19px;margin:0 0 2px}
 .db-card .why{margin-bottom:14px}
-.db-facts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));margin-top:14px}
-.db-facts div{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--mut)}
-.db-facts b{display:block;font-size:22px;color:var(--ink);font-weight:700;line-height:1.2}
 .db-kname{display:flex;align-items:baseline;gap:0;font-weight:500}.db-kname .kdot{position:relative;top:1px}
 .db-k td{vertical-align:middle}
 .db-k .segbar.thin{min-width:90px;margin:4px 0 2px}
@@ -63,12 +54,42 @@ const css=`
 .db-rank{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .db-rank li{display:grid;grid-template-columns:minmax(0,140px) minmax(0,1fr);gap:4px 12px;align-items:center;font-size:15px}
 @media(max-width:600px){.db-rank li{grid-template-columns:minmax(0,1fr)}}
-.db-flow{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.db-flow li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:15px}
-.db-flow svg{flex:none;color:var(--mut)}
+.db-top{display:grid;gap:20px;align-items:start;margin-bottom:12px}.db-top>div{display:grid;gap:20px}
+.db-wie{white-space:nowrap}
+@media(min-width:1000px){.db-top{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.db-top .db-card{margin:0}
+.db-card h2{font-size:21px}
+.db-do{list-style:none;margin:10px 0 0;padding:0}
+.db-do li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.db-do li:first-child{border-top:0}
+.db-ic{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:17px;background:var(--warn);color:var(--warn-ink)}
+.db-ic.crit{background:var(--crit);color:var(--crit-ink)}.db-ic.good{background:var(--good);color:var(--good-ink)}
+.db-do b{font-weight:600;display:block;overflow-wrap:anywhere;line-height:1.35}
+.db-do .s{font-size:14px;color:var(--mut)}.db-do .s.crit{color:var(--critfg);font-weight:500}
+.db-do .b{white-space:nowrap}
+@media(max-width:600px){.db-do li{grid-template-columns:32px minmax(0,1fr)}.db-do .b{grid-column:2;justify-self:start}}
+.db-rust{display:flex;gap:14px;align-items:center;padding:18px 0}
+.db-cirkel svg{display:block;width:100%;height:auto;max-height:400px;margin:6px auto 0}
+.db-stap{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.db-stap li{background:color-mix(in srgb,var(--c) 14%,var(--card));border-top:4px solid var(--c);border-radius:4px 4px 10px 10px;padding:10px 8px 12px;text-align:center}
+.db-stap b{display:block;font-size:32px;line-height:1.15;font-variant-numeric:tabular-nums}
+.db-stap .t{display:block;font-weight:600;font-size:15px}
+.db-stap small{display:block;font-size:13px;color:var(--mut);line-height:1.3}
+@media(max-width:600px){.db-stap{grid-template-columns:1fr}.db-stap li{display:grid;grid-template-columns:44px auto 1fr;gap:10px;align-items:center;text-align:left;border-top:0;border-left:4px solid var(--c);border-radius:4px 10px 10px 4px;padding:6px 12px}.db-stap b{font-size:26px}}
+.db-zin{margin:14px 0 0;color:var(--mut)}.db-zin b{color:var(--ink)}
+.db-agenda{list-style:none;margin:10px 0 0;padding:0}
+.db-agenda li{border-top:1px solid var(--line)}.db-agenda li:first-child{border-top:0}
+.db-agenda button{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:46px minmax(0,1fr);gap:14px;align-items:center;padding:9px 0}
+.db-agenda button:hover b{text-decoration:underline;text-underline-offset:3px}
+.db-agenda button:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:8px}
+.db-dag{background:var(--soft);border-radius:8px;text-align:center;font-size:12px;line-height:1.2;padding:5px 0;color:var(--mut)}
+.db-dag strong{display:block;font-size:19px;color:var(--ink)}
+.db-agenda b{font-weight:600;display:block;line-height:1.35}
+.db-meer summary{cursor:pointer;font-weight:600;min-height:48px;display:flex;align-items:center}
+.db-meer summary::before{content:"+";font-weight:700;color:var(--accink);width:22px}.db-meer[open] summary::before{content:"−"}
+.db-meer summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+body.meet .db-do,body.meet .db-agenda{font-size:20px}
 .db-none{color:var(--mut);margin:6px 0 0}
-body.meet .db-tile .v{font-size:44px}
-body.meet .db-tile .l,body.meet .db-tile .m{font-size:17px}
 body.meet .db-card h2{font-size:26px}
 body.meet .db-ev .dt,body.meet .db-ev .sub,body.meet .db-tl .tk span,body.meet .db-tl .now span{font-size:16px}
 `;
@@ -81,8 +102,8 @@ const kdot=id=>`<span class="kdot kc${kSlot(id)}" aria-hidden="true"></span>`;
 const urg=dt=>dt<today()?'crit':dt<=plusDays(30)?'warn':'calm';
 const URG={crit:'Te laat',warn:'Binnenkort',calm:'Gepland'};
 const roleDue=r=>r.houder&&r.termijnTot?(r.termijnTot<today()?'crit':r.termijnTot<=plusDays(30)?'warn':''):'';
-const arrow=`<svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><path d="M1 6h14M11 1.5 15.5 6 11 10.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
+function alles(){const l=c=>Object.entries(S[c]||{}).map(([id,x])=>({id,...x}));return {ds:D.listDrivers(null),rollen:l('rollen'),ovs:l('overleggen')}}
 function data(){
   const ds=D.listDrivers(null).filter(inScope);
   const rollen=Object.entries(S.rollen||{}).map(([id,r])=>({id,...r})).filter(inScope);
@@ -91,60 +112,73 @@ function data(){
   return {ds,rollen,ovs,doms};
 }
 
-function tile(label,value,meta,tone){return `<div class="db-tile${tone?' t-'+tone:''}"><span class="l">${label}</span><span class="v">${value}</span><span class="m">${meta}</span></div>`}
+/* Wat vraagt nu aandacht? Eén lijst voor de aandachtspunten, de status van de cirkels en de tabel. */
+function punten(k){
+  const {ds,rollen,ovs}=alles();const uit=[],naam=k.naam||'Naamloze kring';
+  const p=(u,wat,sub,knop,ga,dt)=>uit.push({u,wat,sub,knop,ga,dt:dt||'',k:k.id,naam});
+  const laat=dt=>{const n=days(dt,today());return n<=0?'vandaag':n===1?'1 dag te laat':n+' dagen te laat'};
+  for(const d of ds.filter(d=>kOf(d)===k.id)){
+    if(overdue(d))p('crit','Kijk terug op: '+title(d),'Evaluatie '+laat(d.besluit.evaluatie),'Evalueren','eval:'+d.id,d.besluit.evaluatie);
+    else if(OPEN.includes(d.status)&&d.prio==='hoog'&&!d.eigenaar)p('warn','Wie pakt dit op? '+title(d),'Hoge prioriteit, nog geen trekker','Openen','driver:'+d.id);
+  }
+  for(const r of rollen.filter(r=>kOf(r)===k.id&&roleDue(r)==='crit'))p('crit',`Rol ${r.naam||'zonder naam'} opnieuw verdelen`,`Termijn van ${r.houder} is ${laat(r.termijnTot)}`,'Naar rollen','rollen',r.termijnTot);
+  if(!k.facilitator)p('warn','Kies een facilitator','Niemand leidt nu de overleggen','Kiezen','kring');
+  if((k.leden||[]).length<2)p('warn','Voeg leden toe','Deze kring heeft minder dan 2 leden','Toevoegen','kring');
+  const ko=ovs.filter(o=>kOf(o)===k.id),next=ko.some(o=>o.status==='bezig'||o.status==='gepland'&&(o.datum||'')>=today()),last=ko.filter(o=>o.status==='afgerond').map(o=>o.afgerond||o.datum||'').sort().pop()||'';
+  if(!next&&(!last||last<plusDays(-60)))p('warn','Plan een overleg',last?'Laatste overleg was op '+nl(last):'Nog geen overleg gehad','Plannen','agenda');
+  return uit;
+}
+const status=ps=>ps.some(p=>p.u==='crit')?'crit':ps.length?'warn':'good';
+const STATUS={crit:'Aandacht nodig',warn:'Let op',good:'Op orde'};
+const knop=(p,cls,inh)=>`<button class="${cls}" data-act="dbGa" data-id="${esc(p.k)}" data-v="${esc(p.ga)}" aria-label="${esc(p.label)}">${inh}</button>`;
 
-function kpis({ds,rollen,ovs}){
-  const open=ds.filter(d=>OPEN.includes(d.status));
-  const hoog=open.filter(d=>d.prio==='hoog').length;
-  const bes=ds.filter(d=>d.status==='besluit');
-  const recent=ds.filter(d=>d.besluit?.datum&&d.besluit.datum>=plusDays(-90)).length;
-  const od=bes.filter(overdue).length;
-  const soon=bes.filter(d=>d.besluit?.evaluatie&&d.besluit.evaluatie>today()&&d.besluit.evaluatie<=plusDays(30)).length;
-  const rDue=rollen.filter(roleDue);const rExp=rDue.filter(r=>roleDue(r)==='crit').length;
-  const rOpen=rollen.filter(r=>!r.houder).length;
-  const plan=ovs.filter(o=>o.status==='gepland'&&(o.datum||'')>=today()).sort((a,b)=>String(a.datum).localeCompare(String(b.datum)));
-  return `<div class="db-kpis">
-    ${tile('Open drivers',open.length,hoog?`<span class="chip hot">${hoog} hoog</span>`:'geen met hoge prioriteit','acc')}
-    ${tile('Actieve besluiten',bes.length,`${recent} genomen in 90 dagen`)}
-    ${tile('Evaluaties te laat',od,od?'<span class="chip crit">Plan ze in</span>':'<span class="chip good">Op schema</span>',od?'crit':'')}
-    ${tile('Evaluaties binnen 30 dagen',soon,soon?'<span class="chip warn">Binnenkort</span>':'niets op korte termijn',soon?'warn':'')}
-    ${tile('Rollen met aflopende termijn',rDue.length,`${rExp?`<span class="chip crit">${rExp} verlopen</span>`:''}${rOpen} open ${rOpen===1?'rol':'rollen'}`,rExp?'crit':rDue.length?'warn':'')}
-    ${tile('Geplande vergaderingen',plan.length,plan.length?'eerste op '+nl(plan[0].datum):'nog niets gepland')}
-  </div>`;
+function nuDoen(ks){
+  const org=U.scope==='org';
+  const ps=ks.flatMap(punten).sort((a,b)=>(a.u==='warn')-(b.u==='warn')||(a.dt||'9').localeCompare(b.dt||'9'));
+  const MAX=5,toon=U.alles?ps:ps.slice(0,MAX);
+  return `<section class="card db-card"><h2>Dit kun je nu doen</h2>${ps.length?`<ul class="db-do">${toon.map(p=>`<li><span class="db-ic ${p.u}" aria-hidden="true">${p.u==='crit'?'!':'?'}</span><div><b>${esc(p.wat)}</b><span class="s ${p.u}">${esc(p.sub)}</span>${org?` <span class="s">· <span class="db-wie">${kdot(p.k)}${esc(p.naam)}</span></span>`:''}</div>${knop({...p,label:`${p.knop}: ${p.wat} (${p.naam})`},'b'+(p.u==='crit'?'':' o'),esc(p.knop))}</li>`).join('')}</ul>
+    ${ps.length>MAX?`<button class="b o" data-act="dbAlles">${U.alles?'Toon minder':`Toon alle ${ps.length}`}</button>`:''}`:`<div class="db-rust"><span class="db-ic good" aria-hidden="true">✓</span><div><b>Alles loopt.</b><br><span class="mut">Er is niets te laat en elke kring heeft wat nodig is.</span></div></div>`}</section>`;
+}
+
+function kringBeeld(){
+  if(!S3.cirkels?.mini)return '';
+  return `<section class="card db-card db-cirkel"><h2>Zo staan de kringen ervoor</h2><p class="why" style="margin:0">Klik op een kring om alleen die te zien.</p>${S3.cirkels.mini(k=>{const ps=punten(k);return {u:status(ps),t:ps.length?ps.length+(ps.length===1?' punt':' punten'):'op orde',label:STATUS[status(ps)]}})}</section>`;
 }
 
 function flow({ds}){
-  const moved=ds.filter(d=>(d.herkomst||[]).length).length;
+  const c={};for(const d of ds)c[d.status||'spanning']=(c[d.status||'spanning']||0)+1;
   const lead=ds.filter(d=>d.besluit?.datum&&d.gemaakt).map(d=>days(d.gemaakt,d.besluit.datum)).filter(n=>n!=null&&n>=0);
   const avg=lead.length?Math.round(lead.reduce((a,b)=>a+b,0)/lead.length):null;
-  const c={};for(const d of ds)c[d.status||'spanning']=(c[d.status||'spanning']||0)+1;
-  const table=`<table class="sr"><caption>Drivers per fase</caption><thead><tr><th>Fase</th><th>Aantal</th></tr></thead><tbody>${STAGES.map(s=>`<tr><td>${s.t}</td><td>${c[s.k]||0}</td></tr>`).join('')}</tbody></table>`;
-  return `<section class="card db-card"><span class="eyebrow">Doorstroom</span><h2>Waar staan de drivers?</h2><p class="why">Alle drivers${U.scope==='org'?' in de organisatie':''}, van spanning tot afgerond. Klik in de backlog op een fase om te filteren.</p>
-    ${ds.length?stageBar(ds,false)+table:'<p class="db-none">Nog geen drivers. Meld een spanning in de backlog.</p>'}
-    <div class="db-facts"><div><b>${avg==null?'—':avg+' dagen'}</b>gemiddeld van melding tot besluit</div><div><b>${c.consent||0}</b>in een consentronde</div><div><b>${moved}</b>doorgezet vanuit een andere kring</div></div></section>`;
+  const UIT={spanning:'net gemeld',driver:'probleem is helder',voorstel:'oplossing in de maak',consent:'wordt nu beslist',besluit:'loopt, met evaluatie'};
+  return `<section class="card db-card"><h2>Van spanning tot besluit</h2><p class="why" style="margin:0">Hoeveel onderwerpen zitten er in elke stap?</p>
+    <ol class="db-stap">${STAGES.filter(s=>UIT[s.k]).map(s=>`<li class="lg-${s.k}"><b>${c[s.k]||0}</b><span class="t">${s.t}</span><small>${UIT[s.k]}</small></li>`).join('')}</ol>
+    <p class="db-zin">${avg==null?'Nog geen besluiten genomen.':`Van melding tot besluit duurt gemiddeld <b>${avg} ${avg===1?'dag':'dagen'}</b>.`}${c.klaar?` Afgerond: <b>${c.klaar}</b>.`:''}</p></section>`;
+}
+
+function straks({ds,rollen,ovs,doms}){
+  const van=today(),tot=plusDays(30),ev=[];const zet=(dt,wat,soort,x,ga)=>{if(dt&&dt>=van&&dt<=tot)ev.push({dt,wat,soort,k:kOf(x),ga})};
+  for(const o of ovs)if(o.status==='gepland')zet(o.datum,o.titel||'Overleg','Vergadering',o,'agenda');
+  for(const d of ds)if(d.status==='besluit'&&!overdue(d))zet(d.besluit?.evaluatie,title(d),'Besluit evalueren',d,'eval:'+d.id);
+  for(const r of rollen)if(r.houder)zet(r.termijnTot,'Rol '+(r.naam||'zonder naam'),'Termijn van '+r.houder+' loopt af',r,'rollen');
+  for(const m of doms)zet(m.evaluatie,m.naam||'Naamloos domein','Domein evalueren',m,'domeinen');
+  ev.sort((a,b)=>a.dt.localeCompare(b.dt));const MAX=5;
+  return `<section class="card db-card"><h2>Komende 30 dagen</h2>${ev.length?`<ul class="db-agenda">${ev.slice(0,MAX).map(e=>`<li>${knop({...e,label:`${nl(e.dt)}: ${e.wat}, ${e.soort}, ${D.kName(e.k)}`},'',`<span class="db-dag"><strong>${parse(e.dt).getDate()}</strong>${parse(e.dt).toLocaleDateString('nl-NL',{month:'short'})}</span><span><b>${esc(e.wat)}</b><span class="small mut">${esc(e.soort)}${U.scope==='org'?` · <span class="db-wie">${kdot(e.k)}${esc(D.kName(e.k))}</span>`:''}</span></span>`)}</li>`).join('')}</ul>${ev.length>MAX?`<p class="db-zin">En nog ${ev.length-MAX} later. Zie Alle cijfers.</p>`:''}`:'<p class="db-none">Niets gepland. Plan een overleg bij Vergadering.</p>'}</section>`;
 }
 
 function kringRows({ds,rollen,ovs}){
   const ks=D.kringen();
   const rows=ks.map(k=>{
-    const kd=ds.filter(d=>kOf(d)===k.id),kr=rollen.filter(r=>kOf(r)===k.id),ko=ovs.filter(o=>kOf(o)===k.id);
+    const kd=ds.filter(d=>kOf(d)===k.id),ko=ovs.filter(o=>kOf(o)===k.id);
     const open=kd.filter(d=>OPEN.includes(d.status)).length,bes=kd.filter(d=>d.status==='besluit').length,od=kd.filter(overdue).length;
-    const exp=kr.filter(r=>roleDue(r)==='crit').length;
     const last=ko.filter(o=>o.status==='afgerond').map(o=>o.afgerond||o.datum||'').sort().pop()||'';
     const next=ko.filter(o=>o.status==='gepland'&&(o.datum||'')>=today()).map(o=>o.datum).sort()[0]||'';
-    const crit=[],warn=[];
-    if(od)crit.push(od===1?'1 evaluatie te laat':od+' evaluaties te laat');
-    if(exp)crit.push(exp===1?'1 rol verlopen':exp+' rollen verlopen');
-    if(!k.facilitator)warn.push('geen facilitator');
-    if((k.leden||[]).length<2)warn.push('minder dan 2 leden');
-    if(!next&&(!last||last<plusDays(-60)))warn.push('geen recent of gepland overleg');
-    const st=crit.length?['crit','Aandacht nodig']:warn.length?['warn','Let op']:['good','Op orde'];
+    const ps=punten(k),u=status(ps);
     return `<tr class="db-k"><td><span class="db-kname">${kdot(k.id)}${esc(k.naam||'Naamloze kring')}</span><span class="db-why">${(k.leden||[]).length} leden${k.facilitator?' · facilitator '+esc(k.facilitator):''}</span></td>
       <td>${stageBar(kd,true)}<span class="small mut db-num">${open} open</span></td>
       <td class="db-num">${bes}</td>
       <td>${od?`<span class="chip crit">${od} te laat</span>`:'<span class="small mut">geen te laat</span>'}</td>
       <td class="small">${last?nl(last):'—'}${next?`<span class="db-why">volgende ${nl(next)}</span>`:''}</td>
-      <td><span class="chip ${st[0]}">${st[1]}</span>${crit.length||warn.length?`<span class="db-why">${esc([...crit,...warn].join(', '))}</span>`:''}</td>
+      <td><span class="chip ${u}">${STATUS[u]}</span>${ps.length?`<span class="db-why">${ps.length} ${ps.length===1?'punt':'punten'}</span>`:''}</td>
       <td class="na"><button class="b o" data-act="goKring" data-id="${esc(k.id)}" aria-label="Open ${esc(k.naam||'kring')}">Open</button></td></tr>`;
   }).join('');
   return `<section class="card db-card" style="margin-bottom:20px"><span class="eyebrow">Kringen</span><h2>Hoe staan de kringen ervoor?</h2><p class="why">Per kring de drivers per fase, besluiten, evaluaties en het laatste overleg.</p>
@@ -193,28 +227,29 @@ function trekkers({ds}){
   const open=ds.filter(d=>OPEN.includes(d.status));
   const c={};for(const d of open){const w=d.eigenaar||'Nog geen trekker';c[w]=(c[w]||0)+1}
   const rows=Object.entries(c).sort((a,b)=>(a[0]==='Nog geen trekker')-(b[0]==='Nog geen trekker')||b[1]-a[1]);
-  const mx=Math.max(1,...rows.map(r=>r[1]));
-  return `<section class="card db-card"><span class="eyebrow">Eigenaarschap</span><h2>Open drivers per trekker</h2><p class="why">Wie zorgt dat een driver verder komt?</p>
+  const mx=Math.max(4,...rows.map(r=>r[1]));
+  return `<section class="card db-card"><h2>Wie is aan zet?</h2><p class="why">Open onderwerpen per trekker.</p>
     ${rows.length?`<ul class="db-rank">${rows.map(([w,n])=>`<li><span>${esc(w)}</span>${bar(n,mx)}</li>`).join('')}</ul>`:'<p class="db-none">Geen open drivers.</p>'}</section>`;
 }
 
-function moves(){
-  const all=D.listDrivers(null);const c={};
-  for(const d of all)for(const h of d.herkomst||[]){const key=(h.van||D.HOOFD)+'|'+(h.naar||D.HOOFD);c[key]=(c[key]||0)+1}
-  const rows=Object.entries(c).sort((a,b)=>b[1]-a[1]);
-  return `<section class="card db-card"><span class="eyebrow">Samenwerking</span><h2>Doorgezette drivers</h2><p class="why">Drivers die een kring heeft doorgezet naar een andere kring, bijvoorbeeld omdat het mandaat daar ligt.</p>
-    ${rows.length?`<ul class="db-flow">${rows.map(([k,n])=>{const [a,b]=k.split('|');return `<li>${kdot(a)}${esc(D.kName(a))} ${arrow} ${kdot(b)}${esc(D.kName(b))} <span class="chip">${n}</span></li>`}).join('')}</ul>`:'<p class="db-none">Nog geen drivers doorgezet.</p>'}</section>`;
-}
-
 function view(){
-  const k=D.cur();const dd=data();
-  const head=`<div class="db-head"><div><span class="eyebrow">Overzicht · ${nl(today())}</span><h2>${U.scope==='org'?'De organisatie in één oogopslag':esc(k.naam||'Deze kring')}</h2><p class="why" style="margin:4px 0 0">${U.scope==='org'?`${D.kringen().length} ${D.kringen().length===1?'kring':'kringen'}, alle drivers, besluiten en rollen samen.`:'Alleen de drivers, besluiten en rollen van deze kring.'}</p></div>
-    <div class="db-scope" role="group" aria-label="Bereik"><button data-act="dbScope" data-v="org" aria-pressed="${U.scope==='org'}">Hele organisatie</button><button data-act="dbScope" data-v="kring" aria-pressed="${U.scope==='kring'}">Kring: ${esc(k.naam||'naamloos')}</button></div></div>`;
-  return head+kpis(dd)+`<div class="db-grid">${flow(dd)}</div>`
-    +(U.scope==='org'?kringRows(dd)+`<div class="db-grid two">${timeline(dd)}<div class="grid" style="align-content:start">${activity(dd)}${moves()}</div></div>`
-      :`<div class="db-grid two">${timeline(dd)}<div class="grid" style="align-content:start">${trekkers(dd)}${activity(dd)}</div></div>`);
+  const k=D.cur(),dd=data(),org=U.scope==='org',ks=org?D.kringen():D.kringen().filter(x=>x.id===S.kring);
+  const n=ks.reduce((a,x)=>a+punten(x).length,0);
+  const head=`<div class="db-head"><div><span class="eyebrow">${org?`Hele organisatie · ${ks.length} ${ks.length===1?'kring':'kringen'}`:esc(k.naam||'Naamloze kring')} · ${nl(today())}</span><h2>${n?`${n} ${n===1?'punt vraagt':'punten vragen'} nu aandacht`:'Alles loopt'}</h2></div>
+    <div class="db-scope" role="group" aria-label="Bereik"><button data-act="dbScope" data-v="org" aria-pressed="${org}">Hele organisatie</button><button data-act="dbScope" data-v="kring" aria-pressed="${!org}">Kring: ${esc(k.naam||'naamloos')}</button></div></div>`;
+  return head+`<div class="db-top"><div>${nuDoen(ks)}${straks(dd)}</div><div>${org&&ks.length>1?kringBeeld():trekkers(dd)}${flow(dd)}</div></div>
+  <details class="db-meer"${U.cijfers?' open':''}><summary>Alle cijfers: ${org?'kringen, ':''}planning en activiteit</summary>${org?kringRows(dd):''}<div class="db-grid two">${timeline(dd)}${activity(dd)}</div></details>`;
 }
 
+document.addEventListener('toggle',e=>{if(e.target.matches?.('.db-meer'))U.cijfers=e.target.open},true);
+S3.on('dbAlles',()=>{U.alles=!U.alles});
+S3.on('dbKring',b=>{U.scope='kring';U.alles=false;D.setKring(b.dataset.id);scrollTo({top:0})});
+S3.on('dbGa',b=>{
+  const [wat,id]=b.dataset.v.split(':');D.setKring(b.dataset.id);
+  if(wat==='eval')S.openEval=id;if(wat==='driver')S.open=id;
+  location.hash={eval:'besluiten',driver:'backlog'}[wat]||wat;
+  if(id)setTimeout(()=>document.querySelector(wat==='eval'?`[data-act="openEval"][data-id="${CSS.escape(id)}"]`:'#it-'+CSS.escape(id))?.scrollIntoView({block:'start'}),60);
+});
 S3.on('dbScope',b=>{U.scope=b.dataset.v==='kring'?'kring':'org'});
 S3.addView({key:'overzicht',label:'Overzicht',order:5,render:view});
 }
