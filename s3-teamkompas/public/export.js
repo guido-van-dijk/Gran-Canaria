@@ -4,7 +4,7 @@ if(window.S3){
 const S3=window.S3,S=S3.state,D=S3.data;
 const {esc,nl,today,parse,ymd,plusMonths,plusDays,STAGES,flash,title,stageOf,statusLabel,overdue,clone}=S3.util;
 
-const COLS=['drivers','domeinen','kringen','overleggen','lgroepen','lpunten','rollen','selecties','reviews','voorstellen'];
+const COLS=['drivers','domeinen','kringen','overleggen','lgroepen','lpunten','rollen','selecties','reviews','voorstellen','hackathons','hteams'];
 const OPEN=['spanning','driver','voorstel','consent'];
 const MIN_LT=3; // minimaal aantal besluiten voor een betrouwbare doorlooptijd
 const SOON=30;  // evaluaties binnen zoveel dagen tonen in het schoolleidersoverzicht
@@ -399,7 +399,7 @@ function restoreHtml(){
   const r=X.restore;
   if(!r)return '';
   if(r.error)return `<div class="ai" role="alert"><p><b>${esc(r.name||'Bestand')}:</b> ${esc(r.error)}</p><button type="button" class="b o" data-act="exRestoreCancel">Sluiten</button></div>`;
-  const names={drivers:['driver','drivers'],domeinen:['domein','domeinen'],kringen:['kring','kringen'],overleggen:['overleg','overleggen'],lgroepen:['leerlinggroep','leerlinggroepen'],lpunten:['leerlingpunt','leerlingpunten'],rollen:['rol','rollen'],selecties:['selectie','selecties'],reviews:['rolreview','rolreviews'],voorstellen:['voorstelproces','voorstelprocessen']};
+  const names={drivers:['driver','drivers'],domeinen:['domein','domeinen'],kringen:['kring','kringen'],overleggen:['overleg','overleggen'],lgroepen:['leerlinggroep','leerlinggroepen'],lpunten:['leerlingpunt','leerlingpunten'],rollen:['rol','rollen'],selecties:['selectie','selecties'],reviews:['rolreview','rolreviews'],voorstellen:['voorstelproces','voorstelprocessen'],hackathons:['hackathon','hackathons'],hteams:['hackathonteam','hackathonteams']};
   return `<div class="ai"><p><b>Back-up ${esc(r.name)}</b> bevat:</p><ul>${Object.entries(r.counts).map(([c,n])=>`<li>${esc(plural(n,...(names[c]||[c,c])))}</li>`).join('')}</ul>
     ${r.over?`<p>${plural(r.over,'document bestaat','documenten bestaan')} al en ${r.over===1?'wordt':'worden'} overschreven.</p>`:''}
     ${r.bad?`<p>${plural(r.bad,'onderdeel is','onderdelen zijn')} ongeldig en ${r.bad===1?'wordt':'worden'} overgeslagen.</p>`:''}

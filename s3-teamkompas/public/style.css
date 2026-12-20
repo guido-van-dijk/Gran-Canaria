@@ -318,3 +318,5 @@ body.meet .legend{font-size:17px}
 body.meet .chip{font-size:16px}
 @media(forced-colors:active){.segbar>span,.st::before,.st i,.kdot,.legend li::before{forced-color-adjust:none}}
 .member.mk-consent{border-left:4px solid var(--good)}.member.mk-zorg{border-left:4px solid var(--warn)}.member.mk-bezwaar{border-left:4px solid var(--crit)}
+/* meer tabs: compacter zodat alles past naast Vergaderweergave */
+@media(max-width:1440px){nav a{padding-inline:8px;font-size:15px}nav .wrap{gap:8px}}
