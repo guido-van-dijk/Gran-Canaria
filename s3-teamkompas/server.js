@@ -28,6 +28,9 @@ const FILE = path.join(DATA_DIR, 'teamkompas.json');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const SESS_FILE = path.join(DATA_DIR, 'sessions.json');
 const AUDIT_FILE = path.join(DATA_DIR, 'audit.log');
+const MSG_FILE = path.join(DATA_DIR, 'berichten.json');
+// Optioneel: stuur elk contactbericht ook als JSON door naar een https-adres (bijvoorbeeld Power Automate of n8n, dat er een e-mail van maakt).
+const CONTACT_WEBHOOK = /^https:\/\//.test(process.env.CONTACT_WEBHOOK || '') ? process.env.CONTACT_WEBHOOK : '';
 const NAME_RE = /^[A-Za-z0-9_-]{1,80}$/;
 const NAME = { test: v => NAME_RE.test(v) && v !== '__proto__' && v !== 'constructor' && v !== 'prototype' };
 const MAX_BODY = 1024 * 1024;
@@ -203,6 +206,50 @@ function failAttempt(key, max) {
 }
 setInterval(() => { const t = now(); for (const [k, f] of fails) if (f.until < t && f.first < t - LOCK_MS) fails.delete(k); }, 10 * 60 * 1000).unref();
 
+
+/* ---------- contactberichten van de landingspagina ---------- */
+const ONDERWERPEN = ['Informatie aanvragen', 'Een demo of eerste gesprek', 'Een hackathon organiseren', 'Iets anders'];
+const MSG_MAX = 1000, MSG_PER_IP = 5, MSG_PER_HOUR = 40, HOUR = 60 * 60 * 1000;
+let berichten = [];
+try { const o = JSON.parse(fs.readFileSync(MSG_FILE, 'utf8')); berichten = Array.isArray(o.berichten) ? o.berichten : []; } catch (e) { if (e.code !== 'ENOENT') console.error('Kan', MSG_FILE, 'niet lezen:', e.message); }
+const saveMsgs = () => writeAtomic(MSG_FILE, JSON.stringify({ versie: 1, berichten }, null, 1));
+const msgHits = new Map(); let msgAll = [];
+function msgAllowed(ip) {
+  const t = now(); msgAll = msgAll.filter(x => x > t - HOUR);
+  const mine = (msgHits.get(ip) || []).filter(x => x > t - HOUR);
+  if (mine.length >= MSG_PER_IP || msgAll.length >= MSG_PER_HOUR) { msgHits.set(ip, mine); return false; }
+  mine.push(t); msgHits.set(ip, mine); msgAll.push(t); return true;
+}
+setInterval(() => { const t = now(); for (const [k, v] of msgHits) if (!v.some(x => x > t - HOUR)) msgHits.delete(k); }, 10 * 60 * 1000).unref();
+const cleanText = (v, max) => String(v || '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, max);
+function forwardMsg(m) {
+  if (!CONTACT_WEBHOOK) return;
+  const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 8000);
+  fetch(CONTACT_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bron: 'S3 Teamkompas', ...m }), signal: ac.signal })
+    .then(r => { if (!r.ok) console.error('contact-webhook antwoordt', r.status); }).catch(e => console.error('contact-webhook:', e.message)).finally(() => clearTimeout(tm));
+}
+async function contact(req, res) {
+  const b = await readBody(req, 16 * 1024);
+  if (!isObj(b)) return send(res, 400, { error: 'Ongeldig bericht.' });
+  // Honeypot: een veld dat mensen niet zien. Is het ingevuld, dan doen we alsof het gelukt is.
+  if (b.website) return send(res, 200, { ok: true });
+  const m = {
+    onderwerp: ONDERWERPEN.includes(b.onderwerp) ? b.onderwerp : '',
+    naam: cleanName(b.naam), email: cleanEmail(b.email), organisatie: cleanText(b.organisatie, 150), vraag: cleanText(b.vraag, 4000),
+  };
+  if (!m.onderwerp) return send(res, 400, { error: 'Kies waar je bericht over gaat.', veld: 'onderwerp' });
+  if (!m.naam) return send(res, 400, { error: 'Vul je naam in.', veld: 'naam' });
+  if (!okEmail(m.email)) return send(res, 400, { error: 'Vul een geldig e-mailadres in.', veld: 'email' });
+  if (m.vraag.length < 10) return send(res, 400, { error: 'Schrijf in een paar zinnen wat je wilt weten.', veld: 'vraag' });
+  if (!msgAllowed(clientIp(req))) return send(res, 429, { error: 'Er zijn net veel berichten verstuurd. Probeer het over een uur opnieuw.' });
+  const bericht = { id: crypto.randomUUID(), tijd: iso(now()), ...m, gelezen: false };
+  berichten.unshift(bericht); if (berichten.length > MSG_MAX) berichten.length = MSG_MAX;
+  saveMsgs();
+  audit('contactbericht', req, { onderwerp: m.onderwerp });
+  forwardMsg(bericht);
+  return send(res, 200, { ok: true });
+}
+
 /* ---------- app-gegevens ---------- */
 let store = {};
 try { store = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') { console.error('Kan', FILE, 'niet lezen:', e.message); process.exit(1); } }
@@ -361,6 +408,7 @@ async function handleApi(req, res, p) {
     return send(res, 200, { user: pub(u) });
   }
   if (route === 'POST /api/login') return login(req, res);
+  if (route === 'POST /api/contact') return contact(req, res);
   if (route === 'POST /api/logout') {
     const token = readCookie(req);
     if (token) { const sid = sha(token), s = sessions.get(sid); if (s) { const u = byId(s.uid); endSessions(h => h === sid); audit('uitloggen', req, { wie: u ? u.email : '' }); } }
@@ -471,12 +519,22 @@ async function handleApi(req, res, p) {
     audit('alles-gewist', req, { wie: me.email, documenten: n, kopie: path.basename(copy) });
     return send(res, 200, { ok: true, documenten: n, kopie: path.basename(copy) });
   }
+  if (p === '/api/berichten' || p.startsWith('/api/berichten/')) {
+    need(who, 'beheerder');
+    if (route === 'GET /api/berichten') return send(res, 200, { berichten, webhook: !!CONTACT_WEBHOOK });
+    const id = p.slice('/api/berichten/'.length);
+    const i = berichten.findIndex(m => m.id === id);
+    if (i < 0) return send(res, 404, { error: 'Bericht niet gevonden.' });
+    if (req.method === 'PATCH') { const b = await readBody(req); berichten[i].gelezen = !!(b && b.gelezen); saveMsgs(); return send(res, 200, { bericht: berichten[i] }); }
+    if (req.method === 'DELETE') { berichten.splice(i, 1); saveMsgs(); audit('contactbericht-verwijderd', req, { wie: me.email }); return send(res, 200, { ok: true }); }
+    return send(res, 405, { error: 'methode niet toegestaan' });
+  }
   if (route === 'GET /api/admin/status') {
     need(who, 'beheerder');
     return send(res, 200, {
       coach: { aanbieder: PROVIDER || 'uit', model: PROVIDER === 'anthropic' ? AI_MODEL : PROVIDER === 'azure' ? AZ_DEPLOYMENT : '',
         azure: { endpoint: !!AZ_ENDPOINT, sleutel: !!AZ_KEY, deployment: !!AZ_DEPLOYMENT }, anthropic: !!AI_KEY },
-      gebruikers: users.length, verbonden: clients.size,
+      gebruikers: users.length, verbonden: clients.size, ongelezen: berichten.filter(m => !m.gelezen).length,
     });
   }
   if (p === '/api/users' || p.startsWith('/api/users/')) {

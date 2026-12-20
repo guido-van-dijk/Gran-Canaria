@@ -459,7 +459,7 @@ const GROUPS={
   start:{label:'Overzicht',keys:['overzicht','verslag'],sub:{overzicht:'Overzicht',verslag:'Verslag'}},
   verg:{label:'Vergadering',keys:['agenda','hackathon'],sub:{agenda:'Vergadering',hackathon:'Hackathon'}},
   org:{label:'Organisatie',keys:['organisatie','kring','rollen','domeinen'],sub:{organisatie:'Kaart',kring:'Kring en leden',rollen:'Rollen',domeinen:'Domeinen'}},
-  beheer:{label:'Beheer',icon:true,keys:['beheer','beheer-mensen','beheer-gebruikers','beheer-gegevens','beheer-coach'],sub:{beheer:'Organisatie','beheer-mensen':'Kringen en mensen','beheer-gebruikers':'Gebruikers','beheer-gegevens':'Gegevens','beheer-coach':'Coach'}}};
+  beheer:{label:'Beheer',icon:true,keys:['beheer','beheer-mensen','beheer-gebruikers','beheer-gegevens','beheer-berichten','beheer-coach'],sub:{beheer:'Organisatie','beheer-mensen':'Kringen en mensen','beheer-gebruikers':'Gebruikers','beheer-gegevens':'Gegevens','beheer-berichten':'Berichten','beheer-coach':'Coach'}}};
 const lastIn={};
 function tabKey(key){const v=VIEWS.find(x=>x.key===key);return v?.tab||key}
 function grpOf(key){const k=tabKey(key);return Object.keys(GROUPS).find(g=>GROUPS[g].keys.includes(k))||null}

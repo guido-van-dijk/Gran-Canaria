@@ -135,7 +135,44 @@ footer a{color:#fff}
 .cbox small{color:var(--mut);font-size:14px}
 @media (max-width:980px){.info{grid-template-columns:1fr 1fr}.cgrid{grid-template-columns:1fr}}
 @media (max-width:560px){.info{grid-template-columns:1fr}}
+
+/* menu op tablet en mobiel */
+.menu-btn{display:none;align-items:center;justify-content:center;width:48px;height:48px;border-radius:12px;border:2px solid #ffffff40;background:transparent;color:#fff;cursor:pointer}
+.menu-btn:hover{border-color:#fff}
+.menu-btn .x{display:none}
+.menu-btn[aria-expanded="true"] .x{display:block}
+.menu-btn[aria-expanded="true"] .bars{display:none}
+#mnav{background:var(--dark);border-top:1px solid #ffffff1a;padding:8px 0 24px}
+[hidden]{display:none!important}
+#mnav nav{display:block;margin:0}
+#mnav a.l{display:block;color:#fff;text-decoration:none;font-size:20px;font-weight:600;padding:14px 0;border-bottom:1px solid #ffffff14}
+#mnav .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+header nav a[aria-current="true"]{color:#fff;box-shadow:inset 0 -2px 0 var(--acc)}
+/* formulier */
+.cbox form{display:grid;gap:16px}
+.cbox fieldset{border:0;padding:0;margin:0}
+.cbox legend,.cbox label>span{display:block;font-weight:600;font-size:16px;margin-bottom:6px}
+.cbox label>span i{font-style:normal;font-weight:400;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{position:relative}
+.chips input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.chips span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:2px solid var(--line);border-radius:999px;font-size:15px;font-weight:500;cursor:pointer}
+.chips input:checked+span{background:var(--ink);border-color:var(--ink);color:#fff}
+.chips input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.cbox input[type=text],.cbox input[type=email],.cbox textarea{width:100%;font:inherit;font-size:17px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.cbox input:focus,.cbox textarea:focus{outline:none;border-color:var(--ink)}
+.cbox [aria-invalid="true"]{border-color:#c0262d!important}
+.cbox textarea{min-height:130px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.ferr{color:#b3261e;font-weight:600;font-size:15px}
+.fok{background:#e6f4ea;border:2px solid #1e7b34;border-radius:14px;padding:20px;color:#0f4a1f}
+.fok h3{font-size:20px;margin-bottom:6px}
+.or{font-size:15px;color:var(--mut);border-top:1px solid var(--line);padding-top:16px}
+.or a{color:var(--ink);font-weight:600}
+@media (max-width:560px){.two{grid-template-columns:1fr}}
 @media (max-width:980px){
+  .menu-btn{display:inline-flex}
   header nav{display:none}
   .hbtn{margin-left:auto}
   .hero .wrap,.step,.step:nth-child(even),.vid .wrap,.hk,.roles,.niet .wrap{grid-template-columns:1fr}
@@ -171,6 +208,21 @@ footer a{color:#fff}
     <div class="hbtn">
       <a class="btn o" href="/app/?demo">Probeer de demo</a>
       <a class="btn a" href="/app/">Inloggen</a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="mnav" aria-label="Menu"><svg class="bars" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="x" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+  </div>
+  <div id="mnav" hidden>
+    <div class="wrap">
+      <nav aria-label="Pagina (menu)">
+        <a class="l" href="#wat">Wat is het</a>
+        <a class="l" href="#hoe">Hoe het werkt</a>
+        <a class="l" href="#video">Video</a>
+        <a class="l" href="#hackathon">Hackathon</a>
+        <a class="l" href="#eigen-server">Eigen server</a>
+        <a class="l" href="#vragen">Vragen</a>
+        <a class="l" href="#contact">Contact</a>
+      </nav>
+      <div class="row"><a class="btn a" href="/app/?demo">Probeer de demo</a><a class="btn o" href="/app/">Inloggen</a></div>
     </div>
   </div>
 </header>
@@ -367,9 +419,29 @@ footer a{color:#fff}
         <p class="lead2">Vertel in een paar zinnen wat je wilt bereiken. Je hoort binnen twee werkdagen van ons. Het eerste gesprek is kosteloos en duurt een uur, bij jou of online.</p>
       </div>
       <div class="cbox">
-        <div class="row"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><div><a class="mail" href="mailto:info@l-e-x.nl?subject=S3%20Teamkompas">info@l-e-x.nl</a><br><small>Zet "S3 Teamkompas" in het onderwerp.</small></div></div>
-        <div class="row"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg><div>Liever een formulier? Kies op de contactpagina van LeX voor "Een eerste gesprek".</div></div>
-        <div class="btns"><a class="btn d" href="mailto:info@l-e-x.nl?subject=S3%20Teamkompas">Mail ons</a><a class="btn l" href="https://l-e-x.nl/contact/">Naar het contactformulier</a></div>
+        <form id="cform" novalidate>
+          <fieldset>
+            <legend>Waar gaat het over?</legend>
+            <div class="chips" role="radiogroup">
+              <label><input type="radio" name="onderwerp" value="Informatie aanvragen" checked><span>Informatie</span></label>
+              <label><input type="radio" name="onderwerp" value="Een demo of eerste gesprek"><span>Demo of gesprek</span></label>
+              <label><input type="radio" name="onderwerp" value="Een hackathon organiseren"><span>Hackathon</span></label>
+              <label><input type="radio" name="onderwerp" value="Iets anders"><span>Iets anders</span></label>
+            </div>
+          </fieldset>
+          <div class="two">
+            <label><span>Naam</span><input type="text" name="naam" autocomplete="name" maxlength="80" required></label>
+            <label><span>E-mailadres</span><input type="email" name="email" autocomplete="email" maxlength="200" required></label>
+          </div>
+          <label><span>Organisatie <i>(optioneel)</i></span><input type="text" name="organisatie" autocomplete="organization" maxlength="150"></label>
+          <label><span>Je vraag</span><textarea name="vraag" maxlength="4000" required placeholder="Bijvoorbeeld: we willen in maart een hackathon houden met 40 medewerkers."></textarea></label>
+          <div class="hp" aria-hidden="true"><label>Laat dit veld leeg <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+          <p class="ferr" id="cerr" role="alert" hidden></p>
+          <div><button class="btn d" type="submit" id="csend">Verstuur</button></div>
+          <p class="small" style="font-size:14px;color:var(--mut)">We gebruiken je gegevens alleen om je vraag te beantwoorden. Zie de <a href="https://l-e-x.nl/privacy/">privacyverklaring van LeX</a>.</p>
+        </form>
+        <div class="fok" id="cok" role="status" tabindex="-1" hidden><h3>Dank je, je bericht is verstuurd.</h3><p>Je hoort binnen twee werkdagen van ons.</p></div>
+        <p class="or">Liever mailen? <a href="mailto:info@l-e-x.nl?subject=S3%20Teamkompas">info@l-e-x.nl</a></p>
       </div>
     </div>
   </div>
@@ -386,5 +458,37 @@ footer a{color:#fff}
     </div>
   </div>
 </footer>
+<script>
+(function(){
+  var btn=document.querySelector('.menu-btn'),m=document.getElementById('mnav');
+  function zet(open){btn.setAttribute('aria-expanded',open);m.hidden=!open;if(open){m.querySelector('a').focus()}}
+  btn.addEventListener('click',function(){zet(btn.getAttribute('aria-expanded')!=='true')});
+  m.addEventListener('click',function(e){if(e.target.closest('a'))zet(false)});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden){zet(false);btn.focus()}});
+  addEventListener('resize',function(){if(innerWidth>980&&!m.hidden)zet(false)});
+  // laat in het menu zien in welk deel je bent
+  var links=[].slice.call(document.querySelectorAll('header nav a[href^="#"]'));
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(a){a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+e.target.id);if(a.hasAttribute('aria-current'))a.setAttribute('aria-current','true')})}})},{rootMargin:'-45% 0px -50% 0px'});
+    ['wat','hoe','video','hackathon','eigen-server','vragen','contact'].forEach(function(id){var el=document.getElementById(id);if(el)io.observe(el)});
+  }
+  // contactformulier
+  var f=document.getElementById('cform'),err=document.getElementById('cerr'),ok=document.getElementById('cok'),send=document.getElementById('csend');
+  function fout(t,veld){err.textContent=t;err.hidden=false;[].forEach.call(f.querySelectorAll('[aria-invalid]'),function(x){x.removeAttribute('aria-invalid')});if(veld&&f.elements[veld]&&f.elements[veld].focus){f.elements[veld].setAttribute('aria-invalid','true');f.elements[veld].focus()}}
+  f.addEventListener('submit',function(e){
+    e.preventDefault();err.hidden=true;
+    var d={onderwerp:(f.querySelector('input[name=onderwerp]:checked')||{}).value,naam:f.naam.value.trim(),email:f.email.value.trim(),organisatie:f.organisatie.value.trim(),vraag:f.vraag.value.trim(),website:f.website.value};
+    if(!d.naam)return fout('Vul je naam in.','naam');
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email))return fout('Vul een geldig e-mailadres in.','email');
+    if(d.vraag.length<10)return fout('Schrijf in een paar zinnen wat je wilt weten.','vraag');
+    send.disabled=true;send.textContent='Versturen…';
+    fetch('/api/contact',{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'s3'},body:JSON.stringify(d)})
+      .then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok)throw j;return j})})
+      .then(function(){f.hidden=true;ok.hidden=false;ok.focus()})
+      .catch(function(j){fout((j&&j.error)||'Versturen lukte niet. Mail ons via info@l-e-x.nl.',j&&j.veld)})
+      .then(function(){send.disabled=false;send.textContent='Verstuur'});
+  });
+})();
+</script>
 </body>
 </html>

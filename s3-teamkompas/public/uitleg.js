@@ -61,6 +61,7 @@ const HELP={
   'beheer-mensen':['Alle kringen en mensen op één plek.',['Zoek een persoon en zie in welke kringen en rollen die zit.','Wijzig een naam overal tegelijk, of haal iemand uit alle kringen.']],
   'beheer-gebruikers':['Wie mag inloggen, en wat mag die persoon?',['Voeg een collega toe en geef het eenmalige wachtwoord door, liefst mondeling.','Kies de rol: beheerder, lid of lezer.','Gaat iemand weg? Zet het account uit of verwijder het.']],
   'beheer-gegevens':['Back-ups, terugzetten en opruimen.',['Maak regelmatig een back-up en bewaar die op een veilige plek.','Zet een back-up terug als er iets mis is gegaan.','Wissen kan niet ongedaan worden gemaakt: maak eerst een back-up.']],
+  'beheer-berichten':['Hier lees je de vragen die via het contactformulier op de landingspagina binnenkomen.',['Beantwoorden opent je eigen mailprogramma.','Wil je een melding per e-mail? Zet CONTACT_WEBHOOK in .env.']],
   'beheer-coach':['Hier zie je of de AI-coach aan staat en via welke dienst.',['De coach zet je aan op de server, met instellingen in het bestand .env.','Sleutels zie je hier nooit.']]
 };
 function help(v){

@@ -69,6 +69,7 @@ AZURE_OPENAI_DEPLOYMENT=
 | `COOKIE_SECURE` | `1`: de inlogcookie gaat alleen over HTTPS. Zet dit als de app via HTTPS bereikbaar is. |
 | `TRUST_PROXY` | `1`: de server vertrouwt `X-Forwarded-For` en `X-Forwarded-Proto` van je reverse proxy (voor het IP-adres bij inlogpogingen en de HTTPS-cookie). Alleen aanzetten achter een proxy. |
 | `LANDING` | `1`: de landingspagina (map `site/`) staat op `/` en de app op `/app/`. Zonder deze instelling staat de app op `/`, zoals voorheen. De app is altijd ook via `/app/` bereikbaar. |
+| `CONTACT_WEBHOOK` | Optioneel. Een `https://`-adres (bijvoorbeeld een webhook van Power Automate of n8n) dat elk nieuw contactbericht als JSON ontvangt, zodat je er een e-mail van kunt maken. De server verstuurt zelf geen e-mail. |
 | `APP_PASSWORD` | Vervallen. Vervangen door accounts; de server negeert het en meldt dat bij de start. |
 | `AZURE_OPENAI_ENDPOINT` | Adres van je eigen Azure-resource. Vul de drie Azure-instellingen samen in; bij een of twee blijft de coach uit. |
 | `AZURE_OPENAI_API_KEY` | Sleutel van die resource. Zet hem alleen in `.env`, nooit in git. |
@@ -131,4 +132,12 @@ De app is gebaseerd op *Sociocracy 3.0 – A Practical Guide* van Bernhard Bocke
 De map `site/` bevat een landingspagina voor de app, bedoeld voor een eigen domein zoals `teamkompas.l-e-x.nl`. Zet `LANDING=1` in `.env`; dan staat de pagina op `/`, de app op `/app/` en de demo op `/app/?demo`. De pagina gebruikt de video's uit `public/video/` en laadt niets van andere sites.
 
 Lokaal bekijken: `LANDING=1 node server.js` en open http://localhost:8080.
+
+Op telefoons en tablets klapt het menu uit via de menuknop rechtsboven.
+
+### Contactformulier
+
+Onderaan de landingspagina staat een contactformulier (onderwerp, naam, e-mail, organisatie en vraag). De server bewaart elk bericht in `DATA_DIR/berichten.json`. Beheerders lezen de berichten in de app onder Beheer, Berichten, waar ze een bericht als gelezen markeren, per e-mail beantwoorden of verwijderen. Leden en lezers zien de berichten niet.
+
+Tegen misbruik: een verborgen lokveld voor spambots, maximaal 5 berichten per afzender per uur en 40 per uur in totaal. Wil je een melding per e-mail, zet dan `CONTACT_WEBHOOK` in `.env`.
 

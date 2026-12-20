@@ -1,4 +1,4 @@
-/* Beheer (#beheer, #beheer-mensen, #beheer-gebruikers, #beheer-gegevens, #beheer-coach) en Mijn account (#account).
+/* Beheer (#beheer, #beheer-mensen, #beheer-gebruikers, #beheer-gegevens, #beheer-berichten, #beheer-coach) en Mijn account (#account).
    Alleen beheerders zien Beheer. Zelf gehost (Docker) met accounts komen gebruikers en coachstatus van de server;
    op claude.ai, in de demo en in alleen-deze-browser regelt het platform de toegang en vervallen die delen. */
 {
@@ -44,6 +44,11 @@ css.textContent=`
 .bh-note{border-left:4px solid var(--viz);background:var(--soft);border-radius:0 10px 10px 0;padding:12px 14px;margin:0 0 16px}
 .bh-note p{margin:0 0 6px}.bh-note p:last-child{margin:0}
 .chip.warnc{border-color:var(--warnfg);color:var(--warnfg)}
+.bh-msg{border-top:1px solid var(--line);padding:14px 0}
+.bh-msg:first-child{border-top:0}
+.bh-msg h3{margin:0;font-size:18px}
+.bh-msg.nieuw h3{font-weight:700}
+.bh-vraag{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:10px 14px;margin:8px 0 10px;overflow-wrap:anywhere}
 .chip.critc{border-color:var(--critfg);color:var(--critfg)}
 `;
 document.head.append(css);
@@ -289,6 +294,43 @@ AI_MODEL=claude-sonnet-5-5</pre>
 }
 S3.on('bhStatus',()=>{B.status=null;loadStatus();return false});
 
+/* ---------- Berichten van de landingspagina ---------- */
+B.msgs=null;B.mErr='';B.mBusy=false;B.mArmed=null;B.webhook=false;
+async function loadMsgs(){
+  if(B.mBusy)return;B.mBusy=true;
+  try{const j=await window.S3AUTH.api('berichten');B.msgs=j.berichten;B.webhook=!!j.webhook;B.mErr=''}catch(e){B.mErr=e.message}
+  B.mBusy=false;S3.render(true);
+}
+const ONDW={'Informatie aanvragen':'Informatie','Een demo of eerste gesprek':'Demo of gesprek','Een hackathon organiseren':'Hackathon','Iets anders':'Iets anders'};
+function vBerichten(){
+  const g=gate();if(g)return g;
+  const head=pageHead('Berichten','Vragen die via het contactformulier op de landingspagina binnenkomen.');
+  if(where()!=='server')return `${head}<div class="bh-note"><p><b>Berichten zijn er alleen op de eigen server.</b> Het contactformulier staat op de landingspagina van de zelf-gehoste versie (<code>LANDING=1</code>). De server bewaart de berichten en toont ze hier.</p></div>`;
+  if(B.msgs===null&&!B.mErr){loadMsgs();return `${head}<p class="mut">Berichten ophalen…</p>`}
+  if(B.mErr)return `${head}<p class="ai" role="alert">${esc(B.mErr)}</p><button type="button" class="b o" data-act="bhMsgReload">Opnieuw proberen</button>`;
+  const n=B.msgs.filter(m=>!m.gelezen).length;
+  const fwd=B.webhook?'<p class="small mut">Nieuwe berichten gaan ook door naar de ingestelde koppeling (<code>CONTACT_WEBHOOK</code>).</p>'
+    :'<p class="small mut">De server verstuurt zelf geen e-mail. Wil je een melding in je mailbox? Zet <code>CONTACT_WEBHOOK</code> in <code>.env</code> op een webhook van bijvoorbeeld Power Automate of n8n.</p>';
+  const list=B.msgs.length?B.msgs.map(m=>{
+    const armed=B.mArmed===m.id;
+    const mail=`mailto:${encodeURIComponent(m.email).replace(/%40/g,'@')}?subject=${encodeURIComponent('Re: S3 Teamkompas, '+(ONDW[m.onderwerp]||m.onderwerp).toLowerCase())}`;
+    return `<article class="bh-msg${m.gelezen?'':' nieuw'}"><div class="row sp"><h3>${m.gelezen?'':'<span class="chip warnc">Nieuw</span> '}${esc(m.naam)}${m.organisatie?` <span class="mut">· ${esc(m.organisatie)}</span>`:''}</h3><span class="small mut">${esc(ago(m.tijd))}</span></div>
+    <p class="small"><span class="chip">${esc(ONDW[m.onderwerp]||m.onderwerp)}</span> <a href="mailto:${esc(m.email)}">${esc(m.email)}</a></p>
+    <p class="bh-vraag">${esc(m.vraag)}</p>
+    <div class="row">${armed?`<span class="small"><b>Bericht van ${esc(m.naam)} verwijderen?</b></span><button type="button" class="b d" data-act="bhMsgDel" data-id="${esc(m.id)}">Ja, verwijderen</button><button type="button" class="b o" data-act="bhMsgDelStop">Annuleren</button>`
+      :`<a class="b" href="${esc(mail)}" data-act="bhMsgMail" data-id="${esc(m.id)}">Beantwoorden per e-mail</a><button type="button" class="b o" data-act="bhMsgRead" data-id="${esc(m.id)}">${m.gelezen?'Markeer als ongelezen':'Markeer als gelezen'}</button><button type="button" class="b o" data-act="bhMsgDelAsk" data-id="${esc(m.id)}" aria-label="Bericht van ${esc(m.naam)} verwijderen">Verwijderen</button>`}</div></article>`}).join('')
+    :'<div class="empty"><h3>Nog geen berichten</h3><p>Zodra iemand het contactformulier invult, staat het bericht hier.</p></div>';
+  return `${head}<section class="card"><div class="row sp"><h2 style="margin:0">Inbox <span class="small mut">${B.msgs.length} ${B.msgs.length===1?'bericht':'berichten'}${n?`, ${n} nieuw`:''}</span></h2><button type="button" class="b o" data-act="bhMsgReload">Vernieuwen</button></div>${fwd}<div class="bh-msgs">${list}</div></section>`;
+}
+async function msgCall(fn,ok){try{const j=await fn();if(ok)ok(j)}catch(e){flash(e.message)}await loadMsgs()}
+const setRead=(id,v)=>msgCall(()=>window.S3AUTH.api('berichten/'+encodeURIComponent(id),'PATCH',{gelezen:v}));
+S3.on('bhMsgReload',()=>{loadMsgs();return false});
+S3.on('bhMsgRead',b=>{const m=(B.msgs||[]).find(x=>x.id===b.dataset.id);if(!m)return false;setRead(m.id,!m.gelezen);return false});
+S3.on('bhMsgMail',b=>{const m=(B.msgs||[]).find(x=>x.id===b.dataset.id);if(m&&!m.gelezen)setRead(m.id,true);return false});
+S3.on('bhMsgDelAsk',b=>{B.mArmed=b.dataset.id});
+S3.on('bhMsgDelStop',()=>{B.mArmed=null});
+S3.on('bhMsgDel',b=>{const id=b.dataset.id;B.mArmed=null;msgCall(()=>window.S3AUTH.api('berichten/'+encodeURIComponent(id),'DELETE'),()=>flash('Bericht verwijderd'));return false});
+
 /* ---------- Mijn account ---------- */
 function vAccount(){
   const u=window.S3USER;
@@ -330,12 +372,13 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#acctMenu')&&!$('#acctMenu').hidden){setMenu(false);$('#acctBtn').focus()}});
 document.addEventListener('s3user',()=>{acctMenu();B.users=null;B.status=null});
 acctMenu();
-window.addEventListener('hashchange',()=>{B.pw=null;B.armed=null;B.ren=null;B.wipe=''});
+window.addEventListener('hashchange',()=>{B.mArmed=null;B.msgs=null;B.mErr='';B.pw=null;B.armed=null;B.ren=null;B.wipe=''});
 
 S3.addView({key:'beheer',label:'Beheer',order:95,icon:true,render:vOrg});
 S3.addView({key:'beheer-mensen',label:'Kringen en mensen',order:96,icon:true,render:vMensen});
 S3.addView({key:'beheer-gebruikers',label:'Gebruikers',order:97,icon:true,render:vGebruikers});
 S3.addView({key:'beheer-gegevens',label:'Gegevens',order:98,icon:true,render:vGegevens,after:vGegevensAfter});
+S3.addView({key:'beheer-berichten',label:'Berichten',order:98.5,icon:true,render:vBerichten});
 S3.addView({key:'beheer-coach',label:'Coach',order:99,icon:true,render:vCoach});
 S3.addView({key:'account',label:'Mijn account',order:100,icon:true,render:vAccount});
 }

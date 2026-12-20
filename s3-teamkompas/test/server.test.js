@@ -304,3 +304,49 @@ test('landingspagina: met LANDING=1 staat de site op / en de app op /app/', asyn
   assert.match(await (await fetch(S.base + '/')).text(), /<script src="core.js">/);
   await L.stop();
 });
+
+test('contactformulier: openbaar versturen, alleen beheerders lezen', async () => {
+  const s = await start({ ADMIN_EMAIL: 'root@example.org', ADMIN_PASSWORD: 'heel-lang-wachtwoord', LANDING: '1' });
+  const anon = client(s.base), adm = client(s.base);
+  const ok = { onderwerp: 'Een hackathon organiseren', naam: 'Sam', email: 'Sam@Voorbeeld.nl', organisatie: 'Stichting X', vraag: 'Kunnen we in mei een hackathon draaien?' };
+  // validatie per veld
+  assert.equal((await anon('POST', '/api/contact', { ...ok, onderwerp: 'Spam' })).body.veld, 'onderwerp');
+  assert.equal((await anon('POST', '/api/contact', { ...ok, naam: ' ' })).body.veld, 'naam');
+  assert.equal((await anon('POST', '/api/contact', { ...ok, email: 'geen-mail' })).body.veld, 'email');
+  assert.equal((await anon('POST', '/api/contact', { ...ok, vraag: 'kort' })).body.veld, 'vraag');
+  // zonder eigen header en zonder JSON: geweigerd
+  const raw = await fetch(s.base + '/api/contact', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(ok) });
+  assert.equal(raw.status, 403);
+  // honeypot: lijkt gelukt, wordt niet bewaard
+  assert.equal((await anon('POST', '/api/contact', { ...ok, website: 'http://spam' })).status, 200);
+  const r = await anon('POST', '/api/contact', ok);
+  assert.equal(r.status, 200); assert.equal(r.body.ok, true);
+  // niet ingelogd: geen toegang tot de berichten
+  assert.equal((await anon('GET', '/api/berichten')).status, 401);
+  await adm('POST', '/api/login', { email: 'root@example.org', wachtwoord: 'heel-lang-wachtwoord' });
+  let l = await adm('GET', '/api/berichten');
+  assert.equal(l.status, 200); assert.equal(l.body.berichten.length, 1); assert.equal(l.body.webhook, false);
+  const m = l.body.berichten[0];
+  assert.equal(m.email, 'sam@voorbeeld.nl'); assert.equal(m.gelezen, false); assert.equal(m.organisatie, 'Stichting X');
+  assert.equal((await adm('GET', '/api/admin/status')).body.ongelezen, 1);
+  // een lid mag niet lezen
+  const u = await adm('POST', '/api/users', { naam: 'Lid', email: 'lid@example.org', rol: 'lid' });
+  const lid = client(s.base);
+  await lid('POST', '/api/login', { email: 'lid@example.org', wachtwoord: u.body.wachtwoord });
+  assert.equal((await lid('GET', '/api/berichten')).status, 403);
+  assert.equal((await lid('DELETE', '/api/berichten/' + m.id)).status, 403);
+  // gelezen markeren en verwijderen
+  assert.equal((await adm('PATCH', '/api/berichten/' + m.id, { gelezen: true })).body.bericht.gelezen, true);
+  assert.equal((await adm('GET', '/api/admin/status')).body.ongelezen, 0);
+  assert.equal((await adm('PATCH', '/api/berichten/bestaat-niet', { gelezen: true })).status, 404);
+  // bewaard op schijf
+  assert.equal(JSON.parse(fs.readFileSync(path.join(s.DATA_DIR, 'berichten.json'), 'utf8')).berichten.length, 1);
+  // per afzender maximaal 5 per uur
+  for (let i = 0; i < 4; i++) assert.equal((await anon('POST', '/api/contact', ok)).status, 200);
+  const te = await anon('POST', '/api/contact', ok);
+  assert.equal(te.status, 429);
+  assert.equal((await adm('DELETE', '/api/berichten/' + m.id)).status, 200);
+  l = await adm('GET', '/api/berichten');
+  assert.equal(l.body.berichten.length, 4); assert.ok(!l.body.berichten.some(x => x.id === m.id));
+  await s.stop();
+});
