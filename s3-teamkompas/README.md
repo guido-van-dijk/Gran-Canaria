@@ -53,7 +53,10 @@ Liever vooraf instellen? Zet `ADMIN_EMAIL` en `ADMIN_PASSWORD` (minstens 10 teke
 
 ### Instellingen
 
-Zet de instellingen in een bestand `.env` naast `docker-compose.yml`:
+Zet de instellingen in een bestand `.env` naast `docker-compose.yml`. Begin met een kopie van het voorbeeld: `cp .env.example .env`.
+
+Sleutels en wachtwoorden horen alleen in `.env` op de server. Dat bestand staat in `.gitignore` en `.dockerignore`, dus het komt nooit in git of in het Docker-image. `npm test` controleert ook dat er geen `.env`-bestand en geen sleutel in git staat. Staat er toch ooit een sleutel op GitHub, maak dan direct een nieuwe aan en zet de oude uit.
+
 
 ```env
 ADMIN_EMAIL=
