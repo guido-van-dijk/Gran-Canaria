@@ -4,6 +4,6 @@
   "private": true,
   "description": "S3 Teamkompas: teams begeleiden met Sociocratie 3.0, met gedeelde opslag voor collega's",
   "license": "CC-BY-SA-4.0",
-  "scripts": { "start": "node server.js" },
+  "scripts": { "start": "node server.js", "test": "node --test test/server.test.js" },
   "engines": { "node": ">=18" }
 }

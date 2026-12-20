@@ -383,6 +383,13 @@ S3.on('exBackup',()=>{save(`s3-backup-${today()}.json`,backupJson());return fals
 S3.on('exRestoreCancel',()=>{X.restore=null;X.focusAfter='exFile'});
 S3.on('exRestore',()=>{
   const r=X.restore;if(!r||!r.data)return;
+  // Zelf gehost met accounts: de server zet in één keer terug (alleen voor beheerders) en stuurt het naar iedereen door.
+  if(window.S3AUTH&&window.S3USER){
+    X.restore={...r,busy:true};
+    window.S3AUTH.api('restore','POST',{collecties:r.data}).then(j=>{X.restore=null;X.focusAfter='exFile';flash(plural(j.documenten,'document','documenten')+' teruggezet')})
+      .catch(e=>{X.restore={...r,busy:false};flash('Terugzetten is mislukt: '+e.message)}).finally(()=>S3.render(true));
+    return;
+  }
   let n=0;
   try{for(const col of COLS){const docs=r.data[col];if(!docs)continue;for(const [id,doc] of Object.entries(docs)){D.put(col,id,clone(doc),true);n++}}}
   catch(e){console.error(e);flash('Terugzetten is deels mislukt');X.restore=null;return}
@@ -406,7 +413,7 @@ function restoreHtml(){
     ${r.bad?`<p>${plural(r.bad,'onderdeel is','onderdelen zijn')} ongeldig en ${r.bad===1?'wordt':'worden'} overgeslagen.</p>`:''}
     ${r.skipped.length?`<p>Onbekende onderdelen worden genegeerd: ${esc(r.skipped.join(', '))}.</p>`:''}
     <p class="small mut">Er wordt niets verwijderd. Gegevens die niet in de back-up staan blijven gewoon bestaan.</p>
-    <div class="ex-btns"><button type="button" class="b a" data-act="exRestore">Terugzetten</button><button type="button" class="b o" data-act="exRestoreCancel">Annuleren</button></div></div>`;
+    <div class="ex-btns"><button type="button" class="b a" data-act="exRestore"${r.busy?' disabled':''}>${r.busy?'Bezig met terugzetten…':'Terugzetten'}</button><button type="button" class="b o" data-act="exRestoreCancel">Annuleren</button></div></div>`;
 }
 function view(){
   const m=model();
@@ -426,11 +433,7 @@ function view(){
     <p class="small mut">"Kopieer voor e-mail of Word" neemt koppen, lijsten en tabellen mee. Kies Markdown voor een wiki of tekstbestand.</p>
     <div class="ex-btns"><button type="button" class="b" id="exCopyRich" data-act="exCopyRich">Kopieer voor e-mail of Word</button><button type="button" class="b o" id="exCopyMd" data-act="exCopyMd">Kopieer als Markdown</button>${X.dl?`<button type="button" class="b o" id="exMd" data-act="exMd">Download als Markdown (.md)</button><button type="button" class="b o" id="exHtml" data-act="exHtml">Download als Word-compatibel HTML (.html)</button>`:''}</div>
     ${cp?`<div class="ex-copy" style="margin-top:12px"><label class="f" for="exCopyTxt"><span>Kopiëren lukte niet automatisch</span><em>Selecteer de ${cp.kind==='Markdown'?'Markdown-tekst':'tekst'} hieronder (Ctrl+A of Cmd+A) en kopieer hem zelf (Ctrl+C of Cmd+C).</em><textarea id="exCopyTxt" readonly>${esc(cp.text)}</textarea></label><button type="button" class="b o" id="exCopyClose" data-act="exCopyClose">Sluiten</button></div>`:''}
-    <h3 style="margin-top:22px">Back-up</h3>
-    <p class="small mut">Een back-up bevat alle gegevens van alle kringen in één JSON-bestand. Terugzetten overschrijft items met dezelfde id en verwijdert niets.</p>
-    ${X.dl?`<div class="ex-btns" style="margin-bottom:10px"><button type="button" class="b o" id="exBackup" data-act="exBackup">Back-up (JSON) downloaden</button></div>`:''}
-    <label class="f ex-file" for="exFile"><span>Back-up terugzetten</span><em>Kies een eerder gemaakt back-upbestand. Je ziet eerst wat erin staat.</em><input type="file" id="exFile" accept=".json,application/json"></label>
-    ${restoreHtml()}</div>`;
+    ${S3.rol()==='beheerder'?'<p class="small mut" style="margin:16px 0 0">Back-up maken en terugzetten doe je onder <a href="#beheer-gegevens">Beheer, Gegevens</a>.</p>':''}</div>`;
   const coach=S3.ai?`<div class="row" style="margin-bottom:12px"><button type="button" class="b o" id="exAi" data-act="exAi" ${busy?'disabled':''}>${busy?'Coach denkt na…':'AI-coach: schrijf een samenvatting'}</button><span class="small mut">Op basis van de cijfers en besluittitels hierboven. Controleer de tekst altijd.</span></div>`:'';
   const rep=`<div class="card ex-rep"><div class="row sp"><h2 style="margin:0">${esc(docTitle(m))}</h2><span class="small mut">Periode: ${esc(m.periode)} · opgesteld ${esc(nl(m.datum))}</span></div>
     <div style="margin-top:14px">${coach}</div>${toHtml(reportBlocks(m),{base:3,screen:true})}</div>`;
@@ -443,6 +446,15 @@ function after(main){
   else if(X.focusAfter){const el=main.querySelector('#'+CSS.escape(X.focusAfter));X.focusAfter=null;if(el)el.focus({preventScroll:true})}
 }
 
+/* back-up: getoond onder Beheer, Gegevens */
+function backupHtml(){
+  return `<h3>Back-up maken</h3><p class="small mut">Eén JSON-bestand met alle gegevens van alle kringen. Accounts en wachtwoorden zitten er niet in.</p>
+    ${X.dl?`<div class="ex-btns" style="margin-bottom:18px"><button type="button" class="b" id="exBackup" data-act="exBackup">Back-up downloaden</button></div>`:'<p class="small">Downloaden is hier niet beschikbaar.</p>'}
+    <h3>Back-up terugzetten</h3><p class="small mut">Terugzetten overschrijft items met dezelfde id en verwijdert niets. Je ziet eerst wat erin staat.</p>
+    <label class="f ex-file" for="exFile"><span>Kies een back-upbestand</span><input type="file" id="exFile" accept=".json,application/json"></label>
+    ${restoreHtml()}`;
+}
+S3.backup={html:backupHtml,after,COLS};
 S3.addView({key:'verslag',label:'Verslag',order:75,render:view,after});
 }
 }

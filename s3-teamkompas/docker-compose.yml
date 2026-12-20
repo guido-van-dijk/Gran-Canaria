@@ -6,8 +6,12 @@ services:
     ports:
       - "8080:8080"
     environment:
-      # Zet een wachtwoord om de app af te schermen (aanbevolen buiten een vertrouwd netwerk).
-      APP_PASSWORD: ${APP_PASSWORD:-}
+      # Accounts: de eerste beheerder maak je in de app, of hier (alleen zolang er nog geen accounts zijn).
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # Achter een reverse proxy met HTTPS: zet beide op 1.
+      COOKIE_SECURE: ${COOKIE_SECURE:-}
+      TRUST_PROXY: ${TRUST_PROXY:-}
       # Optioneel: coach via je eigen Azure. Vul alle drie in.
       AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
       AZURE_OPENAI_API_KEY: ${AZURE_OPENAI_API_KEY:-}

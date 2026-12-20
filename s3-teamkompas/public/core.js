@@ -42,6 +42,20 @@ if(!window.S3DEMO)try{const p=JSON.parse(localStorage.getItem(PK)||'{}');if(p.kr
 if(window.S3DEMO)S.kring=window.S3DEMO.start;
 function savePref(){if(window.S3DEMO)return;try{localStorage.setItem(PK,JSON.stringify({kring:S.kring,me:S.me||'',meet:!!S.meet}))}catch(e){}}
 
+/* ---------- rol van de gebruiker ---------- */
+/* Zelf gehost met accounts zet local.js window.S3USER. Zonder accounts (claude.ai, alleen deze browser, demo)
+   geldt iedereen als beheerder: daar regelt het platform de toegang. De server is de echte bescherming. */
+const rol=()=>window.S3USER?.rol||'beheerder';
+const ADMIN_COLS=['instellingen'];
+const canWrite=col=>rol()==='beheerder'||(rol()==='lid'&&!ADMIN_COLS.includes(col));
+let roWarned=0;
+function denied(col){
+  if(Date.now()-roWarned>3000){roWarned=Date.now();flash(rol()==='lezer'?'Je kunt alleen lezen. Vraag de beheerder als je iets wilt wijzigen.':'Dit kan alleen een beheerder wijzigen.')}
+  // zet het scherm terug op de echte stand
+  if(db?.reload)db.reload(col);else setTimeout(()=>render(true),0);
+}
+/* standaardtermijnen uit Beheer, met een veilige terugval */
+function termijn(k,def){const n=Math.round(Number(S.instellingen?.org?.[k]));return n>=1&&n<=60?n:def}
 function flash(m,undo){const t=$('#toast');t.textContent=m;t.classList.toggle('act',!!undo);
   if(undo){const b=document.createElement('button');b.type='button';b.textContent='Ongedaan maken';b.onclick=()=>{try{undo()}catch(e){console.error(e)}t.classList.remove('on');render(true)};t.append(b)}
   t.classList.add('on');clearTimeout(flash.t);flash.t=setTimeout(()=>t.classList.remove('on'),undo?8000:2800)}
@@ -54,6 +68,7 @@ const normTeam=t=>({naam:t?.naam||'',leden:Array.isArray(t?.leden)?[...t.leden]:
 function saveLocal(){try{const o={team:S.team};for(const c of cols)o[c]=S[c];localStorage.setItem(LK,JSON.stringify(o))}catch(e){}}
 function write(key,obj){inflight++;showSave();chains[key]=(chains[key]||Promise.resolve()).then(()=>db.doc(key).set(clone(obj))).catch(e=>flash('Opslaan mislukt: '+(e?.message||e))).finally(()=>{inflight--;showSave()})}
 function put(col,id,obj,now){
+  if(!canWrite(col)){denied(col);return}
   if(!S[col])S[col]={};
   if(!cols.includes(col))cols.push(col);
   S[col][id]=obj;
@@ -65,6 +80,7 @@ function put(col,id,obj,now){
   timers[key]=setTimeout(()=>{delete timers[key];write(key,obj)},600);showSave();
 }
 function remove(col,id){
+  if(!canWrite(col)){denied(col);return}
   if(S[col])delete S[col][id];
   if(local){saveLocal();return}
   if(!db)return;
@@ -397,7 +413,7 @@ function isDescendant(a,b){let x=kringOf(a),n=0;while(x&&x.ouder&&n++<50){if(x.o
 
 function vOrganisatie(){
   return `${window.S3.cirkels?.view()||''}${orgOverview()}
-  <div class="card" style="margin-top:24px"><label class="f" for="orgSoort"><span>Soort organisatie</span><em>Past de voorbeelden, kringsoorten, rollen en de AI-coach aan. Geldt voor iedereen.</em><select id="orgSoort">${window.S3TAAL.keuzes.map(([v,t])=>`<option value="${v}"${v===window.S3TAAL.soort()?' selected':''}>${esc(t)}</option>`).join('')}</select></label></div>`;
+  <p class="small mut" style="margin-top:24px">Soort organisatie: <b>${esc((window.S3TAAL.keuzes.find(k=>k[0]===window.S3TAAL.soort())||['',''])[1])}</b>. De voorbeelden, kringsoorten, rollen en de AI-coach passen zich daaraan aan.${rol()==='beheerder'&&VIEWS.some(v=>v.key==='beheer')?' Wijzigen kan onder <a href="#beheer">Beheer</a>.':''}</p>`;
 }
 function orgOverview(){
   const all=listDrivers(null);
@@ -438,17 +454,23 @@ function vBronnen(){
 
 /* ---------- render ---------- */
 /* Navigatie in groepen: één hoofdtab per groep, met subnavigatie boven de pagina. Hashes blijven per view gelijk. */
-const GROUPS={org:{label:'Organisatie',keys:['organisatie','kring','rollen','domeinen'],sub:{organisatie:'Kaart',kring:'Kring en leden',rollen:'Rollen',domeinen:'Domeinen'}}};
+/* Hoofdmenu: vijf tekstnavigatie-items. Uitleg, Beheer en het account staan als pictogram rechts (zie index.html). */
+const GROUPS={
+  start:{label:'Overzicht',keys:['overzicht','verslag'],sub:{overzicht:'Overzicht',verslag:'Verslag'}},
+  verg:{label:'Vergadering',keys:['agenda','hackathon'],sub:{agenda:'Vergadering',hackathon:'Hackathon'}},
+  org:{label:'Organisatie',keys:['organisatie','kring','rollen','domeinen'],sub:{organisatie:'Kaart',kring:'Kring en leden',rollen:'Rollen',domeinen:'Domeinen'}},
+  beheer:{label:'Beheer',icon:true,keys:['beheer','beheer-mensen','beheer-gebruikers','beheer-gegevens','beheer-coach'],sub:{beheer:'Organisatie','beheer-mensen':'Kringen en mensen','beheer-gebruikers':'Gebruikers','beheer-gegevens':'Gegevens','beheer-coach':'Coach'}}};
 const lastIn={};
 function tabKey(key){const v=VIEWS.find(x=>x.key===key);return v?.tab||key}
 function grpOf(key){const k=tabKey(key);return Object.keys(GROUPS).find(g=>GROUPS[g].keys.includes(k))||null}
 const grpKeys=g=>GROUPS[g].keys.filter(k=>VIEWS.some(x=>x.key===k&&!x.hidden));
 function buildTabs(){
   const seen=new Set(),out=[];
-  for(const v of VIEWS){if(v.hidden)continue;const g=grpOf(v.key);
-    if(g){if(seen.has(g))continue;seen.add(g);const ks=grpKeys(g);out.push(`<a href="#${lastIn[g]||ks[0]}" data-g="${g}" data-v="${ks[0]}">${esc(GROUPS[g].label)}</a>`)}
-    else out.push(`<a href="#${v.key}" data-v="${v.key}"${v.key==='uitleg'?' class="hlp"':''}>${esc(v.label)}</a>`)}
+  for(const v of VIEWS){if(v.hidden||v.icon)continue;const g=grpOf(v.key);
+    if(g){if(seen.has(g)||GROUPS[g].icon)continue;seen.add(g);const ks=grpKeys(g);out.push(`<a href="#${lastIn[g]||ks[0]}" data-g="${g}" data-v="${ks[0]}">${esc(GROUPS[g].label)}</a>`)}
+    else out.push(`<a href="#${v.key}" data-v="${v.key}">${esc(v.label)}</a>`)}
   $('#tabs').innerHTML=out.join('');
+  const bh=$('#beheerBtn');if(bh)bh.hidden=!(VIEWS.some(v=>v.key==='beheer')&&rol()==='beheerder');
 }
 function subnav(key){
   const g=grpOf(key);if(!g)return '';const ks=grpKeys(g);if(ks.length<2)return '';const act=tabKey(key);
@@ -457,12 +479,19 @@ function subnav(key){
 function syncTabs(){
   const act=tabKey(S.view),g=grpOf(S.view),t=$('#tabs');if(!t)return;
   let cur=null;
-  for(const a of t.querySelectorAll('a')){const on=a.dataset.g?a.dataset.g===g:a.dataset.v===act;a.classList.toggle('on',on);if(on){a.setAttribute('aria-current','page');cur=a}else a.removeAttribute('aria-current');if(a.dataset.g)a.setAttribute('href','#'+(lastIn[a.dataset.g]||a.dataset.v))}
+  for(const a of document.querySelectorAll('#tabs a,#tools a[data-v]')){const on=a.dataset.g?a.dataset.g===g:a.dataset.v===act;a.classList.toggle('on',on);if(on){a.setAttribute('aria-current','page');cur=a}else a.removeAttribute('aria-current');if(a.dataset.g)a.setAttribute('href','#'+(lastIn[a.dataset.g]||a.dataset.v))}
   if(cur&&t.scrollWidth>t.clientWidth){const r=cur.getBoundingClientRect(),tr=t.getBoundingClientRect();if(r.left<tr.left+8||r.right>tr.right-8)t.scrollLeft+=r.left-tr.left-(tr.width-r.width)/2}
   fadeTabs();
 }
 function fadeTabs(){const t=$('#tabs');if(!t)return;const more=t.scrollWidth>t.clientWidth+2;t.classList.toggle('fl',more&&t.scrollLeft>4);t.classList.toggle('fr',more&&t.scrollLeft+t.clientWidth<t.scrollWidth-4)}
-function pageBar(v){const sn=subnav(v.key),h=runHook('viewTop',v);return sn||h?`<div class="pbar">${sn}${h}</div>`:''}
+function pageBar(v){const sn=subnav(v.key),h=runHook('viewTop',v);return (rol()==='lezer'?'<p class="ro-note" role="note"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span><b>Je kunt alleen lezen.</b> Wil je iets toevoegen of wijzigen? Vraag de beheerder om de rol lid.</span></p>':'')+(sn||h?`<div class="pbar">${sn}${h}</div>`:'')}
+/* lezer: geen bewerkknoppen. Alleen acties die niets opslaan blijven bruikbaar. */
+const SAFE_ACTS=new Set(['open','openDom','openEval','filter','mine','goKring','ulGa','exBereik','exPeriode','exCopyRich','exCopyMd','exCopyClose','exMd','exHtml','dbAlles','dbKring','dbGa','dbScope','ckWeergave','ckKies','ckBewerk','ckPng','hkTab','agOpenDrv','rlOpen','rlResume','rlBack','rvList','hkGoDrv','bhZoek']);
+function guardRO(root){
+  if(rol()!=='lezer')return;
+  for(const el of root.querySelectorAll('[data-b],form input,form textarea,form select,form button,input[type=file]'))el.disabled=true;
+  for(const b of root.querySelectorAll('button[data-act]'))if(!SAFE_ACTS.has(b.dataset.act))b.disabled=true;
+}
 function pageHead(t,lead,act){return `<div class="ph"><div><h2>${t}</h2>${lead?`<p class="why">${lead}</p>`:''}</div>${act?`<div class="row">${act}</div>`:''}</div>`}
 let restore=null;
 function focusKey(el){
@@ -482,6 +511,7 @@ function render(force){
   const v=VIEWS.find(x=>x.key===S.view)||VIEWS[0];
   try{m.innerHTML=pageBar(v)+v.render()}catch(e){console.error(e);m.innerHTML=`<div class="empty"><h3>Dit onderdeel kon niet worden getoond</h3><p>${esc(e.message)}</p></div>`}
   try{v.after&&v.after(m)}catch(e){console.error(e)}
+  guardRO(m);
   renderScale();
   if(restore){const k=restore;restore=null;let el=null;try{el=document.querySelector(k)}catch(e){}
     if(el&&m.contains(el)&&!el.disabled)el.focus({preventScroll:true});else if(document.activeElement===document.body||!document.activeElement)m.focus({preventScroll:true})}
@@ -510,7 +540,7 @@ document.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
   if(SUBMITS[f.id]){SUBMITS[f.id](f,e);return}
   if(f.id==='fNew'){const t=$('#nTxt').value.trim();if(!t)return;const me=$('#nWie').value.trim();if(me&&me!==S.me){S.me=me;savePref()}const id=uid();put('drivers',id,{spanning:t,melder:me,status:'spanning',prio:'middel',gemaakt:today(),kring:S.kring},true);S.open=null;S.justAdded=id;S.filter='';S.mine=false;restore='#nTxt';render(true);flash('Spanning toegevoegd aan de backlog')}
-  if(f.id==='fDom'){const n=$('#dNaam').value.trim();if(!n)return;const id=uid();put('domeinen',id,{naam:n,belegdBij:$('#dBij').value.trim(),evaluatie:plusMonths(3),kring:S.kring},true);S.openDom=id;render(true)}
+  if(f.id==='fDom'){const n=$('#dNaam').value.trim();if(!n)return;const id=uid();put('domeinen',id,{naam:n,belegdBij:$('#dBij').value.trim(),evaluatie:plusMonths(termijn('domeinMaanden',3)),kring:S.kring},true);S.openDom=id;render(true)}
   if(f.id==='fLid'){const n=$('#lidNaam').value.trim();if(!n)return;const k=curDoc();k.leden=k.leden||[];if(!k.leden.includes(n))k.leden.push(n);put('kringen',S.kring,k,true);render(true);$('#lidNaam')?.focus()}
   if(f.id==='fKring'){const n=$('#kNaam').value.trim();if(!n)return;if(!S.kringen[HOOFD])put('kringen',HOOFD,virtualHoofd(),true);const id=uid();put('kringen',id,{naam:n,soort:$('#kSoort').value,ouder:$('#kOuder').value,leden:[],facilitator:'',notulist:'',vertegenwoordiger:'',gemaakt:today()},true);setKring(id);flash('Kring '+n+' aangemaakt')}
 });
@@ -542,7 +572,7 @@ document.addEventListener('click',e=>{
   case 'stap':{const i=+b.dataset.i;if(i<0||i>LAST)return;const dd=S.drivers[S.sel];if(!dd)return;ensureLeden(dd);const cs=dd.overleg.stap||0;if(i>cs){const why=blocked(dd,i);if(why){flash(why);return}}dd.overleg.stap=i;restore=`.steps [data-i="${i}"]`;
     if(i>=1&&o_lt(dd.status,'voorstel'))dd.status='voorstel';if(i>=4&&o_lt(dd.status,'consent'))dd.status='consent';
     if(i===5&&!dd.overleg.toets)dd.overleg.toets={i:dd.overleg.leden.findIndex(m=>m.keuze==='bezwaar')};
-    if(i===LAST){dd.besluit=dd.besluit||{};if(!dd.besluit.tekst)dd.besluit.tekst=dd.overleg.voorstel||'';if(!dd.besluit.evaluatie)dd.besluit.evaluatie=plusMonths(3);if(!dd.besluit.wie)dd.besluit.wie=dd.eigenaar||'';if(!dd.besluit.uitkomst)dd.besluit.uitkomst=dd.uitkomst||'';if(!dd.besluit.criteria)dd.besluit.criteria=dd.criteria||''}
+    if(i===LAST){dd.besluit=dd.besluit||{};if(!dd.besluit.tekst)dd.besluit.tekst=dd.overleg.voorstel||'';if(!dd.besluit.evaluatie)dd.besluit.evaluatie=plusMonths(termijn('besluitMaanden',3));if(!dd.besluit.wie)dd.besluit.wie=dd.eigenaar||'';if(!dd.besluit.uitkomst)dd.besluit.uitkomst=dd.uitkomst||'';if(!dd.besluit.criteria)dd.besluit.criteria=dd.criteria||''}
     put('drivers',S.sel,dd,true);window.scrollTo({top:$('main').offsetTop-10});break}
   case 'keuze':{const m=d.overleg.leden[+b.dataset.i];m.keuze=m.keuze===b.dataset.v?'':b.dataset.v;save();break}
   case 'toetsKies':d.overleg.toets={i:+b.dataset.i};save();break;
@@ -560,14 +590,14 @@ document.addEventListener('click',e=>{
     d.evaluaties=d.evaluaties||[];d.evaluaties.push({datum:today(),uitkomst:v,notitie:note,details:clone(w)});
     d.versies=d.versies||[];d.versies.push({datum:today(),besluit:clone(d.besluit),situatie:d.situatie||'',behoefte:d.behoefte||'',uitkomst:d.uitkomst||''});
     delete d.evalWiz;
-    if(v==='behouden')d.besluit.evaluatie=w.volgende||plusMonths(3);
+    if(v==='behouden')d.besluit.evaluatie=w.volgende||plusMonths(termijn('besluitMaanden',3));
     if(v==='beëindigd'){d.status='klaar';d.gearchiveerd=today()}
     if(v==='aanpassen'){d.status='voorstel';d.overleg={stap:1,ronde:1,v2:true,doel:{helder:true,organisatie:true,relevant:true,passend:true},voorstel:d.besluit.tekst||'',leden:(cur().leden||[]).map(l=>({lid:l}))};d.besluit={...d.besluit,datum:''};S.sel=id}
     save();S.openEval=null;if(v==='aanpassen'){location.hash='overleg';flash('Evaluatie vastgelegd. Werk het voorstel bij en vraag consent.');return}flash(v==='beëindigd'?'Besluit beëindigd en gearchiveerd':'Evaluatie vastgelegd');break}
   case 'nieuweRonde':{const o=d.overleg;o.zorgenEerder=o.zorgenEerder||[];for(const m of o.leden)if(m.keuze==='zorg')o.zorgenEerder.push({lid:m.lid,tekst:m.tekst||'',ronde:o.ronde||1});o.ronde=(o.ronde||1)+1;for(const m of o.leden){if(m.keuze==='bezwaar'&&m.tekst)m.vorig=(m.vorig?m.vorig+' | ':'')+m.tekst;m.keuze='';m.tekst='';m.aanpassing=''}o.stap=4;save();flash('Ronde '+o.ronde+': vraag opnieuw om consent');break}
   case 'besluit':{if(blocked(d,LAST)||!String(d.besluit?.tekst||'').trim()){flash(blocked(d,LAST)||'Vul de besluittekst in');return}d.besluit.zorgen=allZorgen(d);d.besluit.aanpassingen=d.overleg.aanpassingen||[];d.besluit.datum=today();d.status='besluit';save();S.sel=null;runHook('besluitGenomen',{id,...d});location.hash=Object.values(S.overleggen||{}).some(o=>o.status==='bezig'&&inKring(o))?'agenda':'besluiten';flash('Besluit vastgelegd. Evaluatie op '+nl(d.besluit.evaluatie));return}
   case 'eval':{const v=b.dataset.v;d.evaluaties=d.evaluaties||[];d.evaluaties.push({datum:today(),uitkomst:v,notitie:d.evalNotitie||''});d.evalNotitie='';
-    if(v==='behouden')d.besluit.evaluatie=plusMonths(3);
+    if(v==='behouden')d.besluit.evaluatie=plusMonths(termijn('besluitMaanden',3));
     if(v==='beëindigd')d.status='klaar';
     if(v==='aanpassen'){d.status='voorstel';d.overleg={stap:1,ronde:1,voorstel:d.besluit.tekst||'',leden:(cur().leden||[]).map(l=>({lid:l}))};d.besluit={...d.besluit,datum:''};S.sel=id}
     save();S.openEval=null;if(v==='aanpassen'){location.hash='overleg';return}flash('Evaluatie vastgelegd');break}
@@ -649,17 +679,28 @@ function goLocal(){
   setStatus('<b>Alleen in deze browser</b> · gedeelde opslag niet beschikbaar');
   render(true);
 }
+document.addEventListener('s3user',()=>{document.body.classList.toggle('ro',rol()==='lezer');if(started){buildTabs();render(true)}});
 function route(){const h=location.hash.slice(1);S.view=VIEWS.some(v=>v.key===h)?h:VIEWS.some(v=>v.key==='overzicht')?'overzicht':'backlog';const g=grpOf(S.view);if(g)lastIn[g]=tabKey(S.view);render(true)}
 function start(){
   if(started)return;started=true;
   const ov=VIEWS.find(v=>v.key==='overleg');if(ov&&VIEWS.some(v=>v.key==='agenda')){ov.hidden=true;ov.tab='agenda'}
+  document.body.classList.toggle('ro',rol()==='lezer');
   buildTabs();
   $('#tabs').addEventListener('scroll',fadeTabs,{passive:true});window.addEventListener('resize',fadeTabs);
   const mb=$('#meetBtn');
-  const setMeet=on=>{S.meet=on;document.body.classList.toggle('meet',on);mb.setAttribute('aria-pressed',String(on));mb.textContent=on?'Vergaderweergave uit':'Vergaderweergave';savePref()};
+  const setMeet=on=>{S.meet=on;document.body.classList.toggle('meet',on);mb.setAttribute('aria-pressed',String(on));const l=on?'Vergaderweergave sluiten (Esc)':'Vergaderweergave: grote tekst voor op een scherm';mb.setAttribute('aria-label',l);mb.dataset.tip=l;savePref()};
   mb.addEventListener('click',()=>setMeet(!S.meet));
+  // Smal scherm: pictogrammen naar de kop, zodat de vijf tabs de hele breedte krijgen. In de vergaderweergave blijven ze in de balk (de kop is dan verborgen).
+  const mq=matchMedia('(max-width:600px)');
+  const placeTools=()=>{const t=$('#tools'),h=$('header .top h1'),w=$('nav .wrap');if(!t||!h||!w)return;const head=mq.matches&&!S.meet;
+    if(head&&t.previousElementSibling!==h)h.after(t);else if(!head&&t.parentElement!==w)w.append(t);t.classList.toggle('in-head',head);fadeTabs()};
+  mq.addEventListener('change',placeTools);
+  mb.addEventListener('click',placeTools);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')setTimeout(placeTools,0)});
+  placeTools();
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.meet&&!e.target.closest('input,textarea,select'))setMeet(false)});
   if(S.meet)setMeet(true);
+  placeTools();
   window.addEventListener('hashchange',()=>{route();const h=$('header')?.offsetHeight||0;if(window.scrollY>h)window.scrollTo({top:h})});
   route();
   (async()=>{
@@ -682,7 +723,8 @@ function start(){
 window.S3={
   state:S,start,render,addView,on,onSubmit,hook,runHook,subscribe,
   get ai(){return ai},ask,
-  data:{put,remove,getDoc,cur,curDoc,kringen,kringOf,kName,setKring,listDrivers,drivers:sorted,inKring,ensureLeden,blocked,consentOK,allZorgen,HOOFD,get mode(){return S.mode}},
-  util:{pageHead,kSlot,segbar,stageBar,$,esc,uid,today,ymd,plusMonths,plusDays,parse,nl,clone,fld,flash,title,stageOf,statusLabel,statement,overdue,ledenList,focusKey,STAGES,STEPS,PRIO}
+  data:{cols,put,remove,getDoc,cur,curDoc,kringen,kringOf,kName,setKring,listDrivers,drivers:sorted,inKring,ensureLeden,blocked,consentOK,allZorgen,HOOFD,get mode(){return S.mode}},
+  rol,canWrite,
+  util:{termijn,pageHead,kSlot,segbar,stageBar,$,esc,uid,today,ymd,plusMonths,plusDays,parse,nl,clone,fld,flash,title,stageOf,statusLabel,statement,overdue,ledenList,focusKey,STAGES,STEPS,PRIO}
 };
 }

@@ -56,7 +56,12 @@ const HELP={
   review:['In een rolreview kijk je samen met de rolhouder terug op de rol.',['De rolhouder begint steeds: eerst wat goed gaat, dan wat beter kan.','Daarna vullen de anderen aan.','Maak samen een ontwikkelplan en vraag er consent op.']],
   kring:['Een kring is een groep mensen die samen over een gebied beslist. Hier beheer je wie erbij hoort.',['Voeg de leden toe.','Kies een facilitator en een notulist.','Heeft de kring een bovenliggende kring? Kies dan een vertegenwoordiger die daar meepraat.']],
   organisatie:['Hier zie je hoe de kringen samenhangen en wat er tussen kringen speelt.',['Kies eenmalig de soort organisatie: de voorbeelden en de AI-coach passen zich aan.','Kies een weergave: cirkels, structuur, mensen of stand van zaken.','Elke cirkel is een kring. Klik erop om leden, cijfers en rollen te zien.','De oranje stip op de rand is de vertegenwoordiger: die hoort bij beide kringen.','Bekijk welke evaluaties eraan komen en welke punten zijn doorgezet.']],
-  verslag:['Hier maak je een verslag voor wie er niet bij was, en een back-up van alle gegevens.',['Kies de kring en de periode.','Kopieer of download het verslag. Lees het na voordat je het deelt.','Maak regelmatig een back-up.']]
+  verslag:['Hier maak je een verslag voor wie er niet bij was.',['Kies de kring en de periode.','Kopieer of download het verslag. Lees het na voordat je het deelt.','Een back-up van alle gegevens maakt de beheerder onder Beheer, Gegevens.']],
+  beheer:['Hier stel je de app in voor de hele organisatie. Alleen beheerders zien dit.',['Geef de organisatie een naam en kies de soort organisatie: de woorden in de app passen zich aan.','Kies de standaardtermijnen voor evaluaties en rollen.']],
+  'beheer-mensen':['Alle kringen en mensen op één plek.',['Zoek een persoon en zie in welke kringen en rollen die zit.','Wijzig een naam overal tegelijk, of haal iemand uit alle kringen.']],
+  'beheer-gebruikers':['Wie mag inloggen, en wat mag die persoon?',['Voeg een collega toe en geef het eenmalige wachtwoord door, liefst mondeling.','Kies de rol: beheerder, lid of lezer.','Gaat iemand weg? Zet het account uit of verwijder het.']],
+  'beheer-gegevens':['Back-ups, terugzetten en opruimen.',['Maak regelmatig een back-up en bewaar die op een veilige plek.','Zet een back-up terug als er iets mis is gegaan.','Wissen kan niet ongedaan worden gemaakt: maak eerst een back-up.']],
+  'beheer-coach':['Hier zie je of de AI-coach aan staat en via welke dienst.',['De coach zet je aan op de server, met instellingen in het bestand .env.','Sleutels zie je hier nooit.']]
 };
 function help(v){
   const h=HELP[v?.key];if(!h)return '';
@@ -114,7 +119,7 @@ const VRAAG=[
   ['Moeten we heel S3 invoeren?','Nee. S3 is een verzameling werkvormen (patronen). Kies wat nu helpt en begin klein, bijvoorbeeld met de backlog en één consentbesluit.'],
   ['Wat als een besluit niet blijkt te werken?','Wacht dan niet tot de evaluatiedatum. Meld een bezwaar tegen het besluit; het komt dan als nieuw punt in de backlog.'],
   ['Wat doet de coach?','De coach is AI die helpt formuleren en meedenkt, bijvoorbeeld over de vraag of iets een bezwaar is. De coach kan fouten maken en beslist niets: dat doet de kring. Wat je invult bij dat onderdeel gaat naar de AI-dienst, dus vermijd onnodige persoonsgegevens. Zie je geen coachknoppen, dan staat de coach uit.'],
-  ['Wie kan zien wat ik invul?','Bovenaan de pagina staat of de gegevens gedeeld zijn of alleen in jouw browser staan. Zijn ze gedeeld, dan kan iedereen met toegang tot de app alles lezen en wijzigen.']];
+  ['Wie kan zien wat ik invul?','Bovenaan de pagina staat of de gegevens gedeeld zijn of alleen in jouw browser staan. Zijn ze gedeeld, dan kan iedereen met toegang tot de app alles lezen. Werkt jullie app met accounts, dan bepaalt je rol wat je mag: een lezer kan alleen lezen, een lid kan ook wijzigen en een beheerder regelt daarnaast de instellingen en de accounts.']];
 const COACH=[
   ['Backlog','Open een punt. De coach zet de spanning om in een driver.'],
   ['Voorstel vormen','Bij Schrijven. De coach maakt van alle inbreng een concept.'],
@@ -142,6 +147,6 @@ function view(){
   +`<p class="small mut">De uitleg is een eigen Nederlandse bewerking van S3. <a href="#bronnen">Bronnen en licentie</a></p>`;
 }
 S3.on('ulGa',b=>{const el=document.getElementById('ul-'+b.dataset.k);if(el){el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});el.focus({preventScroll:true})}return false});
-S3.addView({key:'uitleg',label:'Uitleg',order:90,render:view});
+S3.addView({key:'uitleg',label:'Uitleg',order:90,icon:true,render:view});
 }
 }

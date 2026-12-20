@@ -127,7 +127,7 @@ function buildConsent(s){
 function newSel(rid){
   const L=[...(S3.data.cur().leden||[])];
   const id=uid();
-  S3.data.put('selecties',id,{rol:rid,kring:S.kring,stap:0,ronde:1,verborgen:true,leden:L,criteria:'',noms:L.map(l=>({lid:l,naam:'',reden:'',nieuw:'',nieuwReden:''})),info:'',kandidaat:'',kandidaatReden:'',consent:[],eerder:[],termijnTot:plusMonths(12),aanvaard:false,status:'bezig',gemaakt:today()},true);
+  S3.data.put('selecties',id,{rol:rid,kring:S.kring,stap:0,ronde:1,verborgen:true,leden:L,criteria:'',noms:L.map(l=>({lid:l,naam:'',reden:'',nieuw:'',nieuwReden:''})),info:'',kandidaat:'',kandidaatReden:'',consent:[],eerder:[],termijnTot:plusMonths(S3.util.termijn?S3.util.termijn('rolMaanden',12):12),aanvaard:false,status:'bezig',gemaakt:today()},true);
   return id;
 }
 function newRol(base){
