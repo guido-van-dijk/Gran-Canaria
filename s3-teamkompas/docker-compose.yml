@@ -12,6 +12,7 @@ services:
       # 1: landingspagina op /, de app op /app/.
       LANDING: ${LANDING:-}
       CONTACT_WEBHOOK: ${CONTACT_WEBHOOK:-}
+      AUDIT_DAYS: ${AUDIT_DAYS:-}
       # Achter een reverse proxy met HTTPS: zet beide op 1.
       COOKIE_SECURE: ${COOKIE_SECURE:-}
       TRUST_PROXY: ${TRUST_PROXY:-}

@@ -73,6 +73,7 @@ AZURE_OPENAI_DEPLOYMENT=
 | `TRUST_PROXY` | `1`: de server vertrouwt `X-Forwarded-For` en `X-Forwarded-Proto` van je reverse proxy (voor het IP-adres bij inlogpogingen en de HTTPS-cookie). Alleen aanzetten achter een proxy. |
 | `LANDING` | `1`: de landingspagina (map `site/`) staat op `/` en de app op `/app/`. Zonder deze instelling staat de app op `/`, zoals voorheen. De app is altijd ook via `/app/` bereikbaar. |
 | `CONTACT_WEBHOOK` | Optioneel. Een `https://`-adres (bijvoorbeeld een webhook van Power Automate of n8n) dat elk nieuw contactbericht als JSON ontvangt, zodat je er een e-mail van kunt maken. De server verstuurt zelf geen e-mail. |
+| `AUDIT_DAYS` | Hoeveel dagen het logboek (`DATA_DIR/audit.log`, met inlogpogingen en beheeracties) regels bewaart. Standaard `365`. De server ruimt oudere regels op bij de start en daarna elke dag. |
 | `APP_PASSWORD` | Vervallen. Vervangen door accounts; de server negeert het en meldt dat bij de start. |
 | `AZURE_OPENAI_ENDPOINT` | Adres van je eigen Azure-resource. Vul de drie Azure-instellingen samen in; bij een of twee blijft de coach uit. |
 | `AZURE_OPENAI_API_KEY` | Sleutel van die resource. Zet hem alleen in `.env`, nooit in git. |

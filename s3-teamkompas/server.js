@@ -104,7 +104,19 @@ const activeAdmins = () => users.filter(u => u.rol === 'beheerder' && u.actief !
 
 function audit(actie, req, extra) {
   const line = JSON.stringify({ tijd: iso(now()), actie, ip: req ? clientIp(req) : 'cli', ...extra }) + '\n';
-  fs.appendFile(AUDIT_FILE, line, { mode: 0o600 }, e => { if (e) console.error('audit:', e.message); });
+  // Synchroon, zodat het opruimen hieronder nooit een regel mist.
+  try { fs.appendFileSync(AUDIT_FILE, line, { mode: 0o600 }); } catch (e) { console.error('audit:', e.message); }
+}
+// Het logboek bewaart regels AUDIT_DAYS dagen (standaard 365, zoals in de verwerkersovereenkomst).
+const AUDIT_DAYS = Math.max(1, parseInt(process.env.AUDIT_DAYS, 10) || 365);
+function pruneAudit() {
+  let text; try { text = fs.readFileSync(AUDIT_FILE, 'utf8'); } catch (e) { if (e.code !== 'ENOENT') console.error('audit opruimen:', e.message); return; }
+  const grens = Date.now() - AUDIT_DAYS * 24 * 3600 * 1000;
+  const regels = text.split('\n').filter(Boolean);
+  const blijft = regels.filter(r => { try { const t = Date.parse(JSON.parse(r).tijd); return !(t < grens); } catch (e) { return true; } });
+  if (blijft.length === regels.length) return;
+  writeAtomic(AUDIT_FILE, blijft.length ? blijft.join('\n') + '\n' : '');
+  console.log(`Logboek: ${regels.length - blijft.length} regels ouder dan ${AUDIT_DAYS} dagen verwijderd.`);
 }
 
 /* ---------- opdrachtregel: wachtwoord herstellen ---------- */
@@ -623,4 +635,7 @@ const server = http.createServer(async (req, res) => {
     send(res, e.status || (e instanceof URIError ? 400 : 500), { error: e.status ? e.message : e instanceof URIError ? 'ongeldig adres' : 'serverfout', ...(e.code ? { code: e.code } : {}) });
   }
 });
+pruneAudit();
+setInterval(pruneAudit, 24 * 3600 * 1000).unref();
+
 server.listen(PORT, () => console.log(`S3 Teamkompas draait op http://localhost:${PORT} (gegevens in ${DATA_DIR}${users.length ? ', ' + users.length + ' account(s)' : ', nog geen accounts: open de app om de eerste beheerder te maken'}${PROVIDER ? ', coach via ' + PROVIDER : ''})`));
