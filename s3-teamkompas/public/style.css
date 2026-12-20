@@ -320,3 +320,58 @@ body.meet .chip{font-size:16px}
 .member.mk-consent{border-left:4px solid var(--good)}.member.mk-zorg{border-left:4px solid var(--warn)}.member.mk-bezwaar{border-left:4px solid var(--crit)}
 /* meer tabs: compacter zodat alles past naast Vergaderweergave */
 @media(max-width:1440px){nav a{padding-inline:8px;font-size:15px}nav .wrap{gap:8px}}
+/* ===================== UX-ronde 2: navigatie, paginakoppen, rust ===================== */
+/* knoppen als link (zelfde maat en focus als button.b) */
+a.b{display:inline-flex;align-items:center;justify-content:center;font-weight:500;font-size:15px;min-height:44px;padding:9px 16px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);text-decoration:none}
+a.b.o{background:transparent;color:var(--ink);border-color:var(--field)}
+a.b.a{background:var(--accbg);border-color:var(--accbg);color:var(--accfg)}
+a.b:hover{filter:brightness(1.08)}
+a.b:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* hoofdnavigatie: Uitleg rechts als hulp, vervaging als er meer tabs zijn */
+#tabs a.hlp{margin-left:auto}
+#tabs.fr{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)}
+#tabs.fl{-webkit-mask-image:linear-gradient(to right,transparent,#000 40px);mask-image:linear-gradient(to right,transparent,#000 40px)}
+#tabs.fl.fr{-webkit-mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
+/* paginabalk: subnavigatie links, uitleg rechts */
+.pbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 18px}
+.pbar .ul-help{margin:0 0 0 auto}
+.pbar .ul-help>summary{justify-content:flex-end;color:var(--mut);font-size:15px}
+.pbar .ul-help>summary:hover{color:var(--ink)}
+.pbar .ul-help[open]{flex-basis:100%;margin-left:0}
+.pbar .ul-help[open]>summary{color:var(--ink)}
+.subnav{display:flex;flex-wrap:wrap;gap:6px}
+.subnav a{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:99px;border:1px solid var(--field);background:var(--card);color:var(--ink);text-decoration:none;font-weight:500;font-size:15px}
+.subnav a:hover{border-color:var(--ink)}
+.subnav a.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.subnav a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+body.meet .pbar:not(:has(.subnav)){display:none}
+/* paginakop: titel en één regel uitleg in gewone taal */
+.ph{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:flex-end;justify-content:space-between;margin:0 0 16px}
+.ph h2{margin:0 0 2px;font-size:26px;letter-spacing:-.02em}
+.ph .why{font-size:15px}
+body.meet .ph h2{font-size:32px}
+/* backlog: meldformulier rekt niet mee en blijft in beeld */
+.bl-form{align-self:start}
+@media(min-width:900px){.bl-form{position:sticky;top:72px}}
+.more>summary{cursor:pointer;font-weight:500;min-height:44px;display:flex;align-items:center;gap:8px}
+.more>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+.list.pick>.row{border-top:1px solid var(--line);padding:10px 0}
+.list.pick>.row:first-child{border-top:0}
+/* vergadering: 'nog een overleg plannen' ziet eruit als een uitklapknop */
+.ag-more>summary{gap:10px;list-style:none}
+.ag-more>summary::-webkit-details-marker{display:none}
+.ag-more>summary::before{content:"+";display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--field);font-weight:700;flex:none}
+.ag-more[open]>summary::before{content:"−"}
+.ag-more>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+/* mobiel: compactere kop */
+@media(max-width:700px){
+  header.band{padding-block:8px}
+  header h1{font-size:20px}
+  header h1 svg{width:28px;height:28px}
+  .top{gap:6px 10px}
+  #status{flex:1 1 100%}
+  .ph h2{font-size:22px}
+}
+nav.subnav{position:static;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;z-index:auto}
+/* alleen uitleg in de balk: rechts naast de paginatitel in plaats van een eigen rij */
+.pbar:not(:has(.subnav)):not(:has(.ul-help[open])){float:right;margin:-6px 0 4px 16px;position:relative;z-index:1}

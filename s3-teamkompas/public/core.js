@@ -148,7 +148,7 @@ function renderScale(){
 function vBacklog(){
   const all=sorted();
   const list=all.filter(d=>!S.filter||d.status===S.filter);
-  const form=`<form class="card" id="fNew"><h2>Spanning melden</h2>
+  const form=`<form class="card bl-form" id="fNew"><h2>Spanning melden</h2>
     <p class="small mut">Een spanning is alles wat je opvalt en waar ${esc(cur().naam||'het team')} iets mee zou moeten: een probleem, een kans, een irritatie.</p>
     <label class="f" for="nTxt"><span>Wat merk je op?</span><textarea id="nTxt" required placeholder="Bijvoorbeeld: ${esc(T('spanning'))}"></textarea></label>
     <label class="f" for="nWie"><span>Gemeld door</span><input id="nWie" list="leden" autocomplete="off" value="${esc(S.me||'')}"></label>
@@ -160,8 +160,8 @@ function vBacklog(){
   else if(!shown.length)body=`<div class="empty"><h3>${S.mine?'Geen meldingen van '+esc(S.me):'Niets in fase “'+esc(stageOf(S.filter).t)+'”'}</h3><button class="b o" data-act="${S.mine?'mine':'filter'}" data-k="${esc(S.filter)}">Toon alles</button></div>`;
   else body=`<div class="list">${shown.map(item).join('')}</div>`;
   const n=shown.length;
-  const head=`<div class="row sp" style="margin-bottom:12px"><div><h2 style="margin:0">Backlog</h2><p class="why">Alles wat ${esc(cur().naam||'deze kring')} nog moet oppakken, van spanning tot besluit.</p></div><div class="row">${S.me?`<button class="b o" data-act="mine" aria-pressed="${!!S.mine}">${S.mine?'Alle meldingen':'Mijn meldingen'}</button>`:''}${S.filter?`<span class="chip hot">Filter: ${esc(stageOf(S.filter).t)}</span>`:''}<span class="small mut">${n} ${n===1?'item':'items'}</span></div></div>`;
-  return `<div class="scale" id="scale" role="group" aria-label="Fasen: klik om de backlog te filteren"></div><div class="grid g2">${form}<section>${head}${body}${trail()}</section></div>${ledenList()}`;
+  const head=`<div class="row sp" style="margin-bottom:12px"><h3 style="margin:0">${S.filter?'Fase '+esc(stageOf(S.filter).t):'Alle punten'}</h3><div class="row">${S.me?`<button class="b o" data-act="mine" aria-pressed="${!!S.mine}">${S.mine?'Alle meldingen':'Mijn meldingen'}</button>`:''}${S.filter?`<span class="chip hot">Filter: ${esc(stageOf(S.filter).t)}</span>`:''}<span class="small mut">${n} ${n===1?'item':'items'}</span></div></div>`;
+  return `${pageHead('Backlog',`Alles wat ${esc(cur().naam||'deze kring')} nog moet oppakken, van spanning tot besluit. Klik op een fase om alleen die punten te zien.`)}<div class="scale" id="scale" role="group" aria-label="Fasen: klik om de backlog te filteren"></div><div class="grid g2">${form}<section>${head}${body}${trail()}</section></div>${ledenList()}`;
 }
 function startChecklist(){
   const k=cur(),L=k.leden||[];
@@ -194,10 +194,13 @@ function editor(d){
     <div class="row" style="margin:-4px 0 14px">${ai?`<button class="b o" data-act="aiDriver" data-id="${id}" ${S.busy[k]?'disabled':''}>${S.busy[k]?'Coach denkt na…':'AI-coach: formuleer als driver'}</button>`:''}<span class="small mut">Een driver beschrijft wat er gebeurt en waarom dat ertoe doet. Wat er nodig is (de requirement) beschrijf je apart, nog zonder oplossing.</span></div>
     ${S.aiOut[k]?`<div class="ai">${esc(S.aiOut[k])}</div>`:''}
     <div class="grid g2b">
-      <div><h3 style="margin-top:0">Driver</h3>${fld('Korte titel','drivers',id,'titel')}${fld('Soort','drivers',id,'soort','select',[['','—'],['probleem','Probleem'],['kans','Kans']])}${fld('Situatie','drivers',id,'situatie','area','Wat gebeurt er? Feitelijk, zonder oordeel.')}${fld('Effect','drivers',id,'effect','area','Wat is het gevolg voor het team of de organisatie?')}${fld('Waarom relevant','drivers',id,'impact','area','Waarom doet dit ertoe voor het doel van de organisatie?')}</div>
-      <div><h3 style="margin-top:0">Wat is nodig (requirement)</h3>${fld('Samenvatting','drivers',id,'behoefte','area','Een toestand die waardevol is om te bereiken of te behouden. Nog geen oplossing.')}${fld('Beoogde uitkomst','drivers',id,'uitkomst','area','Welke waarneembare resultaten?','style="min-height:56px"')}${fld('Voorwaarden','drivers',id,'voorwaarden','area','Wat moet er gelden om dat te bereiken?','style="min-height:56px"')}${fld('Acceptatiecriteria','drivers',id,'criteria','area','Waaraan toets je een voorstel?','style="min-height:56px"')}
+      <div><h3 style="margin-top:0">Driver</h3>${fld('Korte titel','drivers',id,'titel')}${fld('Situatie','drivers',id,'situatie','area','Wat gebeurt er? Feitelijk, zonder oordeel.')}${fld('Effect','drivers',id,'effect','area','Wat is het gevolg voor het team of de organisatie?')}</div>
+      <div><h3 style="margin-top:0">Wat is nodig (requirement)</h3>${fld('Samenvatting','drivers',id,'behoefte','area','Een toestand die waardevol is om te bereiken of te behouden. Nog geen oplossing.')}
       <div class="grid g2b">${fld('Prioriteit','drivers',id,'prio','select',[['hoog','Hoog'],['middel','Middel'],['laag','Laag']])}${fld('Trekker','drivers',id,'eigenaar','text','Wie zorgt dat het verder komt?','list="leden" autocomplete="off"')}</div></div>
     </div>
+    ${(()=>{const extra=['impact','uitkomst','voorwaarden','criteria'].filter(k=>String(d[k]||'').trim()).length;const open=S.moreOpen?.[id]??extra>0;return `<details class="mv more" data-more="${id}"${open?' open':''}><summary>Meer velden (optioneel)${extra?` <span class="small mut">${extra} ingevuld</span>`:''}</summary><p class="small mut" style="margin-top:8px">Handig voor grotere onderwerpen of als je het voorstel vooraf wilt toetsen.</p>
+      <div class="grid g2b"><div>${fld('Soort','drivers',id,'soort','select',[['','—'],['probleem','Probleem'],['kans','Kans']])}${fld('Waarom relevant','drivers',id,'impact','area','Waarom doet dit ertoe voor het doel van de organisatie?')}${fld('Beoogde uitkomst','drivers',id,'uitkomst','area','Welke waarneembare resultaten?','style="min-height:56px"')}</div>
+      <div>${fld('Voorwaarden','drivers',id,'voorwaarden','area','Wat moet er gelden om dat te bereiken?','style="min-height:56px"')}${fld('Acceptatiecriteria','drivers',id,'criteria','area','Waaraan toets je een voorstel?','style="min-height:56px"')}</div></div></details>`})()}
     ${others.length&&d.status!=='klaar'?`<details class="mv"><summary>Doorzetten naar een andere kring</summary><p class="small mut" style="margin-top:8px">Hoort deze driver bij een andere kring thuis, bijvoorbeeld omdat het mandaat daar ligt? De vertegenwoordiger brengt hem over.</p>
       <div class="grid g2b"><label class="f" for="mvK-${id}"><span>Naar kring</span><select id="mvK-${id}">${others.map(o=>`<option value="${esc(o.id)}">${esc(o.naam||'Naamloze kring')}</option>`).join('')}</select></label><label class="f" for="mvN-${id}"><span>Waarom daar?</span><input id="mvN-${id}" autocomplete="off"></label></div>
       <button class="b o" data-act="move" data-id="${id}">Doorzetten</button></details>`:''}
@@ -212,7 +215,13 @@ function vOverleg(){
   const d=S.sel&&S.drivers[S.sel]&&inKring(S.drivers[S.sel])?{id:S.sel,...S.drivers[S.sel]}:null;
   const pick=`<label class="f" for="selDrv" style="max-width:640px"><span>Welke driver bespreken jullie?</span><select id="selDrv"><option value="">Kies een driver…</option>${cand.map(c=>`<option value="${c.id}"${d&&c.id===d.id?' selected':''}>${esc(title(c))} (${stageOf(c.status).t})</option>`).join('')}</select></label>`;
   const top=runHook('overlegBoven',d);
-  if(!d)return `${top}<h2>Eén driver bespreken</h2><p class="hint">Gebruik dit scherm tijdens het overleg, bijvoorbeeld gedeeld op het scherm. De facilitator loopt met de groep door de negen stappen van consentbesluitvorming, van doel tot besluit.</p>${pick}${cand.length?'':`<div class="empty"><h3>Nog niets om te bespreken</h3><p>Meld eerst een spanning in de backlog.</p><a href="#backlog">Naar de backlog</a></div>`}`;
+  if(!d){
+    let ready=cand.filter(c=>c.status!=='besluit').slice(0,6);if(!ready.length)ready=cand.slice(0,6);
+    return `${top}${pageHead('Eén punt bespreken','De facilitator loopt met de groep door de negen stappen van een consentbesluit, van doel tot besluit. Zet dit scherm groot op, zodat iedereen meekijkt.',top?'':'<a class="b o lnk" href="#agenda">Terug naar Vergadering</a>')}
+    ${ready.length?`<div class="card" style="max-width:820px"><h3>Kies een punt</h3><div class="list pick">${ready.map(c=>`<div class="row sp"><span><b>${esc(title(c))}</b><br><span class="chip" data-s="${esc(stageOf(c.status).k)}">${esc(stageOf(c.status).t)}</span>${c.eigenaar?` <span class="small mut">trekker ${esc(c.eigenaar)}</span>`:''}</span><button class="b o" data-act="startOverleg" data-id="${c.id}">Bespreken</button></div>`).join('')}</div>
+    ${cand.length>ready.length?`<details class="mv"><summary>Ander punt kiezen</summary><div style="margin-top:10px">${pick}</div></details>`:''}</div>`
+    :`<div class="empty"><h3>Nog niets om te bespreken</h3><p>Meld eerst een spanning in de backlog.</p><a class="b o lnk" href="#backlog">Naar de backlog</a></div>`}`;
+  }
   const o=normOverleg(S.drivers[d.id]);d.overleg=o;const stap=Math.min(o.stap||0,LAST);
   const steps=`<ol class="steps" aria-label="Stappen van het consentbesluit" style="list-style:none;padding:0;--p:${(stap/LAST).toFixed(3)}">${STEPS.map((s,i)=>{const why=blocked(d,i);return `<li style="display:contents"><button class="${i===stap?'on':i<stap?'done':''}" data-act="stap" data-i="${i}"${i===stap?' aria-current="step"':''}${why&&i>stap?` disabled title="${esc(why)}"`:''}><i>${i+1}</i><span>${s.t}</span></button></li>`}).join('')}</ol>`;
   const k=cur();
@@ -428,7 +437,33 @@ function vBronnen(){
 }
 
 /* ---------- render ---------- */
-function buildTabs(){$('#tabs').innerHTML=VIEWS.filter(v=>!v.hidden).map(v=>`<a href="#${v.key}" data-v="${v.key}">${esc(v.label)}</a>`).join('')}
+/* Navigatie in groepen: één hoofdtab per groep, met subnavigatie boven de pagina. Hashes blijven per view gelijk. */
+const GROUPS={org:{label:'Organisatie',keys:['organisatie','kring','rollen','domeinen'],sub:{organisatie:'Kaart',kring:'Kring en leden',rollen:'Rollen',domeinen:'Domeinen'}}};
+const lastIn={};
+function tabKey(key){const v=VIEWS.find(x=>x.key===key);return v?.tab||key}
+function grpOf(key){const k=tabKey(key);return Object.keys(GROUPS).find(g=>GROUPS[g].keys.includes(k))||null}
+const grpKeys=g=>GROUPS[g].keys.filter(k=>VIEWS.some(x=>x.key===k&&!x.hidden));
+function buildTabs(){
+  const seen=new Set(),out=[];
+  for(const v of VIEWS){if(v.hidden)continue;const g=grpOf(v.key);
+    if(g){if(seen.has(g))continue;seen.add(g);const ks=grpKeys(g);out.push(`<a href="#${lastIn[g]||ks[0]}" data-g="${g}" data-v="${ks[0]}">${esc(GROUPS[g].label)}</a>`)}
+    else out.push(`<a href="#${v.key}" data-v="${v.key}"${v.key==='uitleg'?' class="hlp"':''}>${esc(v.label)}</a>`)}
+  $('#tabs').innerHTML=out.join('');
+}
+function subnav(key){
+  const g=grpOf(key);if(!g)return '';const ks=grpKeys(g);if(ks.length<2)return '';const act=tabKey(key);
+  return `<nav class="subnav" aria-label="${esc(GROUPS[g].label)}">${ks.map(k=>`<a href="#${k}"${k===act?' class="on" aria-current="page"':''}>${esc(GROUPS[g].sub[k]||VIEWS.find(x=>x.key===k).label)}</a>`).join('')}</nav>`;
+}
+function syncTabs(){
+  const act=tabKey(S.view),g=grpOf(S.view),t=$('#tabs');if(!t)return;
+  let cur=null;
+  for(const a of t.querySelectorAll('a')){const on=a.dataset.g?a.dataset.g===g:a.dataset.v===act;a.classList.toggle('on',on);if(on){a.setAttribute('aria-current','page');cur=a}else a.removeAttribute('aria-current');if(a.dataset.g)a.setAttribute('href','#'+(lastIn[a.dataset.g]||a.dataset.v))}
+  if(cur&&t.scrollWidth>t.clientWidth){const r=cur.getBoundingClientRect(),tr=t.getBoundingClientRect();if(r.left<tr.left+8||r.right>tr.right-8)t.scrollLeft+=r.left-tr.left-(tr.width-r.width)/2}
+  fadeTabs();
+}
+function fadeTabs(){const t=$('#tabs');if(!t)return;const more=t.scrollWidth>t.clientWidth+2;t.classList.toggle('fl',more&&t.scrollLeft>4);t.classList.toggle('fr',more&&t.scrollLeft+t.clientWidth<t.scrollWidth-4)}
+function pageBar(v){const sn=subnav(v.key),h=runHook('viewTop',v);return sn||h?`<div class="pbar">${sn}${h}</div>`:''}
+function pageHead(t,lead,act){return `<div class="ph"><div><h2>${t}</h2>${lead?`<p class="why">${lead}</p>`:''}</div>${act?`<div class="row">${act}</div>`:''}</div>`}
 let restore=null;
 function focusKey(el){
   if(!el||el===document.body||!$('#main').contains(el))return null;
@@ -439,19 +474,19 @@ function focusKey(el){
 function editing(){const a=document.activeElement;return a&&$('#main').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)}
 function render(force){
   if(!started)return;
-  const cv=VIEWS.find(x=>x.key===S.view);
-  for(const a of document.querySelectorAll('#tabs a')){const on=a.dataset.v===(cv?.tab||S.view);a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+  syncTabs();
   if(!force&&editing()){pending=true;renderScale();return}
   pending=false;
   const m=$('#main');
   if(S.mode==='connecting'&&!local){m.innerHTML='<p class="mut">Gegevens van je team ophalen…</p>';return}
   const v=VIEWS.find(x=>x.key===S.view)||VIEWS[0];
-  try{m.innerHTML=runHook('viewTop',v)+v.render()}catch(e){console.error(e);m.innerHTML=`<div class="empty"><h3>Dit onderdeel kon niet worden getoond</h3><p>${esc(e.message)}</p></div>`}
+  try{m.innerHTML=pageBar(v)+v.render()}catch(e){console.error(e);m.innerHTML=`<div class="empty"><h3>Dit onderdeel kon niet worden getoond</h3><p>${esc(e.message)}</p></div>`}
   try{v.after&&v.after(m)}catch(e){console.error(e)}
   renderScale();
   if(restore){const k=restore;restore=null;let el=null;try{el=document.querySelector(k)}catch(e){}
     if(el&&m.contains(el)&&!el.disabled)el.focus({preventScroll:true});else if(document.activeElement===document.body||!document.activeElement)m.focus({preventScroll:true})}
 }
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.more;if(k&&e.target.isConnected){(S.moreOpen=S.moreOpen||{})[k]=e.target.open}},true);
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!editing())render()},0));
 
 /* ---------- invoer ---------- */
@@ -502,7 +537,7 @@ document.addEventListener('click',e=>{
   case 'delLid':{const k=curDoc(),i=+b.dataset.i,n=k.leden[i];k.leden.splice(i,1);put('kringen',S.kring,k,true);restore='#lidNaam';flash(n+' verwijderd',()=>{const kk=curDoc();kk.leden.splice(i,0,n);put('kringen',S.kring,kk,true)});break}
   case 'close':{const prev=d.status;d.status='klaar';d.gesloten=true;save();flash('Gesloten zonder besluit',()=>{d.status=prev;delete d.gesloten;put('drivers',id,d,true)});break}
   case 'move':{const to=$('#mvK-'+id)?.value;if(!to)return;const note=$('#mvN-'+id)?.value.trim()||'';d.herkomst=d.herkomst||[];d.herkomst.push({van:d.kring||HOOFD,naar:to,datum:today(),notitie:note,door:cur().vertegenwoordiger||''});d.kring=to;if(d.overleg)d.overleg.leden=[];save();S.open=null;flash('Doorgezet naar '+kName(to));break}
-  case 'startOverleg':S.sel=id;ensureLeden(d);save();location.hash='overleg';return;
+  case 'startOverleg':S.sel=id;ensureLeden(d);save();if(location.hash==='#overleg'){restore='#ovCard h2';render(true)}else location.hash='overleg';return;
   case 'syncLeden':{const o=d.overleg=d.overleg||{stap:0,ronde:1};const have=o.leden||[];o.leden=(cur().leden||[]).map(l=>have.find(m=>m.lid===l)||{lid:l});save();if(!(cur().leden||[]).length)flash('Voeg eerst leden toe onder Kring');break}
   case 'stap':{const i=+b.dataset.i;if(i<0||i>LAST)return;const dd=S.drivers[S.sel];if(!dd)return;ensureLeden(dd);const cs=dd.overleg.stap||0;if(i>cs){const why=blocked(dd,i);if(why){flash(why);return}}dd.overleg.stap=i;restore=`.steps [data-i="${i}"]`;
     if(i>=1&&o_lt(dd.status,'voorstel'))dd.status='voorstel';if(i>=4&&o_lt(dd.status,'consent'))dd.status='consent';
@@ -614,11 +649,12 @@ function goLocal(){
   setStatus('<b>Alleen in deze browser</b> · gedeelde opslag niet beschikbaar');
   render(true);
 }
-function route(){const h=location.hash.slice(1);S.view=VIEWS.some(v=>v.key===h)?h:'backlog';render(true)}
+function route(){const h=location.hash.slice(1);S.view=VIEWS.some(v=>v.key===h)?h:VIEWS.some(v=>v.key==='overzicht')?'overzicht':'backlog';const g=grpOf(S.view);if(g)lastIn[g]=tabKey(S.view);render(true)}
 function start(){
   if(started)return;started=true;
   const ov=VIEWS.find(v=>v.key==='overleg');if(ov&&VIEWS.some(v=>v.key==='agenda')){ov.hidden=true;ov.tab='agenda'}
   buildTabs();
+  $('#tabs').addEventListener('scroll',fadeTabs,{passive:true});window.addEventListener('resize',fadeTabs);
   const mb=$('#meetBtn');
   const setMeet=on=>{S.meet=on;document.body.classList.toggle('meet',on);mb.setAttribute('aria-pressed',String(on));mb.textContent=on?'Vergaderweergave uit':'Vergaderweergave';savePref()};
   mb.addEventListener('click',()=>setMeet(!S.meet));
@@ -647,6 +683,6 @@ window.S3={
   state:S,start,render,addView,on,onSubmit,hook,runHook,subscribe,
   get ai(){return ai},ask,
   data:{put,remove,getDoc,cur,curDoc,kringen,kringOf,kName,setKring,listDrivers,drivers:sorted,inKring,ensureLeden,blocked,consentOK,allZorgen,HOOFD,get mode(){return S.mode}},
-  util:{kSlot,segbar,stageBar,$,esc,uid,today,ymd,plusMonths,plusDays,parse,nl,clone,fld,flash,title,stageOf,statusLabel,statement,overdue,ledenList,focusKey,STAGES,STEPS,PRIO}
+  util:{pageHead,kSlot,segbar,stageBar,$,esc,uid,today,ymd,plusMonths,plusDays,parse,nl,clone,fld,flash,title,stageOf,statusLabel,statement,overdue,ledenList,focusKey,STAGES,STEPS,PRIO}
 };
 }

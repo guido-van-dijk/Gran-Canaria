@@ -9,6 +9,17 @@ const U={scope:'org',alles:false,cijfers:false};
 const OPEN=['spanning','driver','voorstel','consent'];
 
 const css=`
+.db-start{margin:0 0 20px;border-top:4px solid var(--acc)}
+.db-start h3{font-size:20px;margin:0 0 2px}
+.db-route{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:0}
+.db-route li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.db-route li p{margin:2px 0 0}
+.db-route li>i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;border:2px solid var(--field);color:var(--mut)}
+.db-route li.ok>i{background:var(--okbg);border-color:var(--okbg);color:var(--okfg)}
+.db-route li.ok b{color:var(--mut)}
+.db-route li.nu>i{background:var(--accbg);border-color:var(--accbg);color:var(--accfg)}
+@media(max-width:600px){.db-route li{grid-template-columns:32px minmax(0,1fr)}.db-route li>.b{grid-column:2;justify-self:start}}
+body.meet .db-start{display:none}
 .db-head{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
 .db-head h2{margin:0;font-size:28px;letter-spacing:-.02em}
 .db-scope{display:inline-flex;border:1px solid var(--field);border-radius:10px;overflow:hidden;background:var(--card)}
@@ -232,12 +243,29 @@ function trekkers({ds}){
     ${rows.length?`<ul class="db-rank">${rows.map(([w,n])=>`<li><span>${esc(w)}</span>${bar(n,mx)}</li>`).join('')}</ul>`:'<p class="db-none">Geen open drivers.</p>'}</section>`;
 }
 
+/* startroute: zichtbaar tot het eerste besluit in de organisatie is genomen */
+function startroute(){
+  const ds=Object.values(S.drivers||{});
+  if(ds.some(d=>d.besluit?.datum))return '';
+  const k=D.cur(),L=k.leden||[];
+  const st=[
+    [L.length>=2&&!!k.facilitator,'Maak je kring compleet','Voeg de leden toe en kies wie de overleggen leidt (de facilitator).','Naar Kring en leden','href="#kring"'],
+    [ds.length>0,'Meld de eerste spanning','Iets wat je opvalt, dwarszit of een kans is. Eén zin is genoeg.','Spanning melden','data-act="dbMeld"'],
+    [Object.values(S.overleggen||{}).length>0,'Plan het eerste overleg','Zet een datum en kies punten uit de backlog.','Overleg plannen','href="#agenda"'],
+    [false,'Neem samen het eerste besluit','De app leidt jullie door negen korte stappen, tot een afspraak die goed genoeg is om te proberen.','Naar Vergadering','href="#agenda"']];
+  const next=st.findIndex(x=>!x[0]);
+  return `<section class="card db-start" aria-labelledby="dbStartT"><h3 id="dbStartT">Van leeg naar een eerste besluit</h3><p class="why">Vier stappen. Daarna weet je team hoe het werkt.</p>
+    <ol class="db-route">${st.map(([ok,t,u,b,a],i)=>`<li class="${ok?'ok':i===next?'nu':''}"><i aria-hidden="true">${ok?'✓':i+1}</i><div><b>${esc(t)}</b>${ok?' <span class="sr">(gedaan)</span>':''}<p class="small mut">${esc(u)}</p></div>${!ok&&i===next?(a.startsWith('href')?`<a class="b a lnk" ${a}>${esc(b)}</a>`:`<button class="b a" ${a}>${esc(b)}</button>`):''}</li>`).join('')}</ol>
+    <p class="small mut" style="margin:12px 0 0">Liever eerst rondkijken? ${window.S3LOCAL&&!window.S3DEMO?'Open <a href="?demo#overzicht">de demo</a> met een ingevulde organisatie, of lees':'Lees'} de <a href="#uitleg">uitleg</a>, met een korte video.</p></section>`;
+}
 function view(){
   const k=D.cur(),dd=data(),org=U.scope==='org',ks=org?D.kringen():D.kringen().filter(x=>x.id===S.kring);
   const n=ks.reduce((a,x)=>a+punten(x).length,0);
-  const head=`<div class="db-head"><div><span class="eyebrow">${org?`Hele organisatie · ${ks.length} ${ks.length===1?'kring':'kringen'}`:esc(k.naam||'Naamloze kring')} · ${nl(today())}</span><h2>${n?`${n} ${n===1?'punt vraagt':'punten vragen'} nu aandacht`:'Alles loopt'}</h2></div>
-    <div class="db-scope" role="group" aria-label="Bereik"><button data-act="dbScope" data-v="org" aria-pressed="${org}">Hele organisatie</button><button data-act="dbScope" data-v="kring" aria-pressed="${!org}">Kring: ${esc(k.naam||'naamloos')}</button></div></div>`;
-  return head+`<div class="db-top"><div>${nuDoen(ks)}${straks(dd)}</div><div>${org&&ks.length>1?kringBeeld():trekkers(dd)}${flow(dd)}</div></div>
+  const nieuw=!Object.keys(S.drivers||{}).length;
+  const head=`<div class="db-head"><div><span class="eyebrow">${org?`Hele organisatie · ${ks.length} ${ks.length===1?'kring':'kringen'}`:esc(k.naam||'Naamloze kring')} · ${nl(today())}</span><h2>${nieuw?'Welkom bij S3 Teamkompas':n?`${n} ${n===1?'punt vraagt':'punten vragen'} nu aandacht`:'Alles loopt'}</h2></div>
+    <div class="row"><div class="db-scope" role="group" aria-label="Bereik"><button data-act="dbScope" data-v="org" aria-pressed="${org}">Hele organisatie</button><button data-act="dbScope" data-v="kring" aria-pressed="${!org}">Kring: ${esc(k.naam||'naamloos')}</button></div><button class="b a" data-act="dbMeld">Spanning melden</button></div></div>`;
+  if(nieuw)return head+startroute();
+  return head+startroute()+`<div class="db-top"><div>${nuDoen(ks)}${straks(dd)}</div><div>${org&&ks.length>1?kringBeeld():trekkers(dd)}${flow(dd)}</div></div>
   <details class="db-meer"${U.cijfers?' open':''}><summary>Alle cijfers: ${org?'kringen, ':''}planning en activiteit</summary>${org?kringRows(dd):''}<div class="db-grid two">${timeline(dd)}${activity(dd)}</div></details>`;
 }
 
@@ -250,6 +278,7 @@ S3.on('dbGa',b=>{
   location.hash={eval:'besluiten',driver:'backlog'}[wat]||wat;
   if(id)setTimeout(()=>document.querySelector(wat==='eval'?`[data-act="openEval"][data-id="${CSS.escape(id)}"]`:'#it-'+CSS.escape(id))?.scrollIntoView({block:'start'}),60);
 });
+S3.on('dbMeld',()=>{if(location.hash==='#backlog')document.getElementById('nTxt')?.focus();else{location.hash='backlog';setTimeout(()=>{const t=document.getElementById('nTxt');if(t){t.scrollIntoView({block:'center'});t.focus({preventScroll:true})}},60)}return false});
 S3.on('dbScope',b=>{U.scope=b.dataset.v==='kring'?'kring':'org'});
 S3.addView({key:'overzicht',label:'Overzicht',order:5,render:view});
 }

@@ -60,7 +60,7 @@ const HELP={
 };
 function help(v){
   const h=HELP[v?.key];if(!h)return '';
-  return `<details class="ul-help" data-ulh="${esc(v.key)}"${U.open[v.key]?' open':''}><summary>Uitleg: hoe werkt dit onderdeel?</summary><div><p>${esc(h[0])}</p><ol>${h[1].map(t=>`<li>${esc(t)}</li>`).join('')}</ol><p style="margin:0"><a href="#uitleg">Meer over de werkwijze en de begrippen</a></p></div></details>`;
+  return `<details class="ul-help" data-ulh="${esc(v.key)}"${U.open[v.key]?' open':''}><summary>Hoe werkt dit?</summary><div><p>${esc(h[0])}</p><ol>${h[1].map(t=>`<li>${esc(t)}</li>`).join('')}</ol><p style="margin:0"><a href="#uitleg">Meer over de werkwijze en de begrippen</a></p></div></details>`;
 }
 S3.hook('viewTop',help);
 // Onthoud wat open staat: de pagina wordt opnieuw getekend zodra een collega iets wijzigt.
