@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S3 Teamkompas</title>
+<meta name="claude:search" content="Een werkapp voor teams en organisaties die met Sociocratie 3.0 werken. Kringen melden spanningen, formuleren drivers, doorlopen stap voor stap een consentbesluit, zetten drivers door naar andere kringen en houden besluiten, domeinen, overlegagenda's en retrospectives bij, met een exporteerbaar verslag. Strak grijs-zwart ontwerp met een oranje wijzer op een horizontale processchaal. Ook bekend als governance-backlog, consenttool of kringoverleg-assistent.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+  <div class="wrap top">
+    <h1><svg viewBox="0 0 34 34" aria-hidden="true" focusable="false"><rect width="34" height="34" rx="9" fill="#ff4f00"/><circle cx="17" cy="17" r="10" fill="none" stroke="#16181c" stroke-width="2.2"/><path d="M22.5 11.5 19 19 11.5 22.5 15 15z" fill="#16181c"/><circle cx="17" cy="17" r="1.6" fill="#ff4f00"/></svg>S3 Teamkompas</h1>
+    <div class="kr" id="kr"></div>
+    <div id="status">Verbinden…</div>
+  </div>
+  <div class="wrap"><div class="alert" id="alert" hidden></div></div>
+</header>
+<nav aria-label="Onderdelen"><div class="wrap"><div id="tabs"></div><div id="tools" class="tools">
+  <a href="#uitleg" class="tool" data-v="uitleg" aria-label="Uitleg: hoe werkt S3 en deze app" data-tip="Uitleg"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.2"/><path d="M9.3 9.4a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4.1"/><circle cx="12" cy="17.6" r=".6" class="fill"/></svg></a>
+  <button type="button" id="meetBtn" class="tool" aria-pressed="false" aria-label="Vergaderweergave: grote tekst voor op een scherm" data-tip="Vergaderweergave: grote tekst voor op een scherm"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8"/></svg><span class="tool-t">Sluiten</span></button>
+  <a href="#beheer" id="beheerBtn" class="tool" data-g="beheer" data-v="beheer" aria-label="Beheer: instellingen, mensen, gebruikers en gegevens" data-tip="Beheer" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
+  <div class="acct" id="acct" hidden><button type="button" id="acctBtn" class="tool" aria-haspopup="true" aria-expanded="false" aria-controls="acctMenu" aria-label="Account" data-tip="Account"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg></button><div class="acct-menu" id="acctMenu" hidden></div></div>
+</div></div></nav>
+<main class="band"><div class="wrap" id="main" tabindex="-1"><p class="mut">Laden…</p></div></main>
+<footer class="band"><div class="wrap">Gebaseerd op Sociocratie 3.0 (sociocracy30.org, CC BY-SA 4.0). <a href="#bronnen">Bronnen en licentie</a>. Gegevens worden gedeeld met iedereen die deze pagina mag bewerken.</div></footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="demo.js"></script>
+<script src="local.js"></script>
+<script src="taal.js"></script>
+<script src="core.js"></script>
+<script src="cirkels.js"></script>
+<script src="agenda.js"></script>
+<script src="export.js"></script>
+<script src="rollen.js"></script>
+<script src="review.js"></script>
+<script src="voorstel.js"></script>
+<script src="hackathon.js"></script>
+<script src="dashboard.js"></script>
+<script src="uitleg.js"></script>
+<script src="beheer.js"></script>
+<script>window.S3&&window.S3.start()</script>
+</body>
+</html>
