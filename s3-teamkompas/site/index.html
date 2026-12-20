@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S3 Teamkompas: minder praten, meer besluiten</title>
+<meta name="description" content="S3 Teamkompas leidt teams van een spanning naar een besluit met consent, volgens Sociocratie 3.0. Met een hackathonmodus, accounts per persoon en op je eigen server.">
+<meta property="og:title" content="S3 Teamkompas: minder praten, meer besluiten">
+<meta property="og:description" content="Van spanning naar besluit met Sociocratie 3.0. Ook voor hackathons met design thinking.">
+<meta property="og:image" content="/site/img/poster-hackathon.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ff4f00'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='white' stroke-width='2.6'/%3E%3Cpath d='M20.5 11.5l-2.6 6.4-6.4 2.6 2.6-6.4z' fill='white'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#0d0e10;--ink2:#3d4049;--mut:#5f636e;--bg:#f4f4f6;--card:#fff;--line:#e2e3e8;--acc:#ff4f00;--acc-ink:#c23a00;--dark:#0d0e10;--r:18px}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{font-family:Geist,Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55;font-size:18px;-webkit-font-smoothing:antialiased}
+img,video{max-width:100%;height:auto;display:block}
+video{aspect-ratio:16/9}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:6px}
+.wrap{width:min(1180px,100% - 48px);margin-inline:auto}
+.skip{position:absolute;left:-999px;top:8px;background:#fff;padding:10px 16px;border-radius:10px;z-index:9}
+.skip:focus{left:12px}
+
+/* kop */
+header{position:sticky;top:0;z-index:5;background:rgba(13,14,16,.92);backdrop-filter:saturate(1.4) blur(10px);color:#fff}
+header .wrap{display:flex;align-items:center;gap:28px;min-height:72px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:20px;text-decoration:none;letter-spacing:-.01em}
+.mark{width:36px;height:36px;border-radius:10px;background:var(--acc);display:grid;place-items:center;flex:none}
+header nav{display:flex;gap:22px;margin-left:auto}
+header nav a{text-decoration:none;color:#d6d8de;font-size:16px;padding:10px 0}
+header nav a:hover{color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;font-weight:600;font-size:16px;text-decoration:none;border:2px solid transparent;cursor:pointer;white-space:nowrap}
+.btn.a{background:#cc3d00;color:#fff}
+.btn.a:hover{background:#b33500}
+.btn.o{border-color:#ffffff55;color:#fff}
+.btn.o:hover{border-color:#fff}
+.btn.d{background:var(--ink);color:#fff}
+.btn.l{border-color:var(--ink);color:var(--ink)}
+.hbtn{display:flex;gap:10px}
+
+/* hero */
+.hero{background:var(--dark);color:#fff;overflow:hidden;position:relative}
+.hero:before{content:"";position:absolute;right:-260px;top:-320px;width:1000px;height:1000px;border-radius:50%;background:radial-gradient(circle,#ff4f0030,transparent 62%)}
+.hero .wrap{position:relative;display:grid;grid-template-columns:1fr 1.15fr;gap:56px;align-items:center;padding:88px 0 96px}
+.kick{font-size:14px;font-weight:700;letter-spacing:.14em;color:var(--acc-ink);text-transform:uppercase}
+.hero .kick,.dark .kick{color:var(--acc)}
+h1{font-size:clamp(46px,6.2vw,84px);line-height:.98;letter-spacing:-.035em;font-weight:800;margin:18px 0 26px}
+h1 em,h2 em{font-style:normal;color:#d63f00}
+.hero h1 em,.dark h2 em{color:var(--acc)}
+.lead{font-size:21px;color:#cfd1d8;max-width:34em}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+.note{font-size:15px;color:#9a9da6;margin-top:16px}
+.frame{border-radius:var(--r);overflow:hidden;box-shadow:0 0 0 1px #ffffff1f,0 40px 100px #000a}
+.hero .frame{transform:perspective(2000px) rotateY(-9deg);transform-origin:left center}
+
+/* secties */
+section{padding:104px 0}
+h2{font-size:clamp(34px,4.2vw,54px);line-height:1.04;letter-spacing:-.03em;font-weight:800;margin:14px 0 20px}
+.sub{font-size:20px;color:var(--ink2);max-width:40em}
+.problem{background:#fff;border-bottom:1px solid var(--line)}
+.problem p.big{font-size:clamp(24px,2.6vw,32px);line-height:1.35;letter-spacing:-.015em;max-width:30em;font-weight:500}
+.problem p.big b{color:var(--acc-ink)}
+
+.steps{display:grid;gap:96px;margin-top:64px}
+.step{display:grid;grid-template-columns:.9fr 1.3fr;gap:56px;align-items:center}
+.step:nth-child(even){grid-template-columns:1.3fr .9fr}
+.step:nth-child(even) .t{order:2}
+.num{width:52px;height:52px;border-radius:14px;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800;font-size:22px}
+.step h3{font-size:30px;letter-spacing:-.02em;line-height:1.15;margin:20px 0 12px}
+.step p{color:var(--ink2)}
+.step .s3{margin-top:16px;font-size:15px;color:var(--mut);border-left:3px solid #7b61ff;padding-left:12px}
+.step .frame{box-shadow:0 0 0 1px var(--line),0 30px 70px #0d0e1022}
+
+.vid{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.vid .wrap{display:grid;grid-template-columns:.8fr 1.4fr;gap:56px;align-items:center}
+video{width:100%;border-radius:var(--r);background:#000;box-shadow:0 30px 70px #0d0e1026}
+
+.dark{background:var(--dark);color:#fff}
+.dark .sub{color:#cfd1d8}
+.hk{display:grid;grid-template-columns:1.25fr 1fr;gap:56px;align-items:start;margin-top:48px}
+.hk ul{list-style:none;padding:0;display:grid;gap:18px}
+.hk li{display:grid;grid-template-columns:28px 1fr;gap:14px;color:#dfe1e6}
+.hk li b{color:#fff}
+.tick{width:28px;height:28px;border-radius:8px;background:#ff4f0022;color:var(--acc);display:grid;place-items:center;margin-top:2px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:56px}
+
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:30px}
+.card h3{font-size:22px;letter-spacing:-.015em;margin:16px 0 8px}
+.card p{color:var(--ink2);font-size:17px}
+.ic{width:48px;height:48px;border-radius:12px;background:#ff4f0014;color:var(--acc-ink);display:grid;place-items:center}
+.roles{display:grid;grid-template-columns:1.2fr 1fr;gap:48px;align-items:center;margin-top:56px}
+.roles table{width:100%;border-collapse:collapse;font-size:17px}
+.roles td{padding:14px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.roles td:first-child{font-weight:700;width:130px}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:#0d0e100d;padding:2px 6px;border-radius:6px}
+
+.niet{background:#fff;border-top:1px solid var(--line)}
+.niet .wrap{display:grid;grid-template-columns:.9fr 1.3fr;gap:56px}
+.niet ul{padding-left:22px;display:grid;gap:14px;color:var(--ink2)}
+.niet li::marker{color:var(--acc)}
+
+.contact{background:var(--acc);color:#fff;padding:96px 0}
+.contact .wrap{display:flex;flex-wrap:wrap;gap:32px;align-items:center;justify-content:space-between}
+.contact h2{color:#fff;margin:0;max-width:16em}
+.contact h2 em{color:var(--ink)}
+.contact .btn.d:hover{background:#000}
+
+footer{background:var(--dark);color:#a4a7b0;font-size:15px;padding:56px 0}
+footer .wrap{display:grid;grid-template-columns:auto 1fr;gap:40px;align-items:start}
+footer a{color:#fff}
+.by{display:flex;align-items:center;gap:14px;color:#fff;text-decoration:none}
+
+
+.info{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:48px}
+.info dt{font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--acc-ink);margin-bottom:8px}
+.info dd{margin:0;color:var(--ink2);font-size:17px}
+.info>div{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px}
+.faq{display:grid;gap:12px;margin-top:40px;max-width:860px}
+.faq details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 24px}
+.faq summary{cursor:pointer;font-weight:600;font-size:19px;padding:20px 0;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:after{content:"+";color:var(--acc);font-size:26px;line-height:1}
+.faq details[open] summary:after{content:"–"}
+.faq details p{padding:0 0 22px;color:var(--ink2)}
+.cgrid{display:grid;grid-template-columns:1.1fr 1fr;gap:56px;align-items:start;width:100%}
+.contact .lead2{font-size:20px;color:var(--ink);margin-top:18px;max-width:30em}
+.cbox{background:#fff;color:var(--ink);border-radius:var(--r);padding:32px;display:grid;gap:18px}
+.cbox .row{display:grid;grid-template-columns:28px 1fr;gap:14px;align-items:start}
+.cbox .row svg{color:var(--acc-ink);margin-top:3px}
+.cbox a.mail{font-size:24px;font-weight:700;text-decoration:none;color:var(--ink)}
+.cbox .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.cbox small{color:var(--mut);font-size:14px}
+@media (max-width:980px){.info{grid-template-columns:1fr 1fr}.cgrid{grid-template-columns:1fr}}
+@media (max-width:560px){.info{grid-template-columns:1fr}}
+@media (max-width:980px){
+  header nav{display:none}
+  .hbtn{margin-left:auto}
+  .hero .wrap,.step,.step:nth-child(even),.vid .wrap,.hk,.roles,.niet .wrap{grid-template-columns:1fr}
+  .step:nth-child(even) .t{order:0}
+  .hero .wrap{padding:56px 0 64px;gap:40px}
+  .hero .frame{transform:none}
+  .cards,.shots{grid-template-columns:1fr}
+  section{padding:72px 0}
+  .steps{gap:64px}
+  footer .wrap{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .hbtn .btn.o{display:none}
+  .brand>span:last-child{display:none}
+  body{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Naar de inhoud</a>
+<header>
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="S3 Teamkompas, naar boven"><span class="mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="#fff"/></svg></span><span>S3 Teamkompas</span></a>
+    <nav aria-label="Pagina">
+      <a href="#wat">Wat is het</a>
+      <a href="#hoe">Hoe het werkt</a>
+      <a href="#hackathon">Hackathon</a>
+      <a href="#eigen-server">Eigen server</a>
+      <a href="#vragen">Vragen</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <div class="hbtn">
+      <a class="btn o" href="/app/?demo">Probeer de demo</a>
+      <a class="btn a" href="/app/">Inloggen</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero" aria-labelledby="h-hero">
+  <div class="wrap">
+    <div>
+      <p class="kick">Sociocratie 3.0 voor teams</p>
+      <h1 id="h-hero">Minder praten.<br><em>Meer besluiten.</em></h1>
+      <p class="lead">S3 Teamkompas leidt je team van een spanning naar een besluit dat goed genoeg is voor nu en veilig genoeg om te proberen. Elk besluit krijgt een evaluatiedatum, zodat niemand het vergeet.</p>
+      <div class="cta">
+        <a class="btn a" href="/app/?demo">Probeer de demo</a>
+        <a class="btn o" href="#video">Bekijk de video (30 sec)</a>
+      </div>
+      <p class="note">De demo bevat een verzonnen organisatie. Er wordt niets opgeslagen.</p>
+    </div>
+    <div class="frame"><img src="/site/img/overzicht.jpg" width="1600" height="900" alt="Het overzicht van S3 Teamkompas: vier punten die aandacht vragen en de kringen van de organisatie, gekleurd naar hun stand van zaken."></div>
+  </div>
+</section>
+
+<section class="problem" aria-label="Het probleem">
+  <div class="wrap">
+    <p class="big">Een overleg zonder besluit is zelden een gebrek aan inzet. Het is een gevolg van het ontwerp: <b>niemand weet precies welk probleem op tafel ligt</b>, wie erover gaat en wanneer er teruggekeken wordt. S3 Teamkompas legt die drie vast.</p>
+  </div>
+</section>
+
+<section id="wat" aria-labelledby="h-wat">
+  <div class="wrap">
+    <p class="kick">Wat is S3 Teamkompas</p>
+    <h2 id="h-wat">Een webapp die je team <em>door Sociocratie 3.0 leidt.</em></h2>
+    <p class="sub">Sociocratie 3.0 (S3) is een vrij beschikbare verzameling werkwijzen om samen te organiseren en te besluiten. S3 Teamkompas zet die werkwijzen om in stappen die een team in een overleg doorloopt: spanningen, drivers, consentbesluiten, evaluaties, rollen, domeinen en voorstellen.</p>
+    <dl class="info">
+      <div><dt>Voor wie</dt><dd>Teams en organisaties die met S3 werken of willen beginnen, de facilitators die hun overleggen leiden, en organisatoren van hackathons.</dd></div>
+      <div><dt>Wat je nodig hebt</dt><dd>Een browser. Voor gebruik met je team een server met Docker. Voor de AI-coach eventueel een eigen Azure OpenAI- of Claude-sleutel.</dd></div>
+      <div><dt>Taal en sector</dt><dd>Volledig Nederlands. De voorbeelden en woorden passen zich aan je soort organisatie aan: algemeen, onderwijs, zorg of overheid.</dd></div>
+      <div><dt>Kosten</dt><dd>Op aanvraag. In een eerste gesprek kijken we wat bij je organisatie past.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section id="hoe" aria-labelledby="h-hoe">
+  <div class="wrap">
+    <p class="kick">Hoe het werkt</p>
+    <h2 id="h-hoe">Van spanning naar besluit, <em>in vier stappen.</em></h2>
+    <p class="sub">De app volgt de patronen van Sociocratie 3.0. Bij elke stap staat wat je doet en waarom. Je hoeft S3 niet eerst te bestuderen.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="t">
+          <span class="num">1</span>
+          <h3>Meld wat schuurt</h3>
+          <p>Iedereen zet een spanning op de backlog. Het team maakt er een driver van: wat gebeurt er, wat is het effect en wat is er nodig. Pas dan zoek je een oplossing.</p>
+          <p class="s3">S3-patroon: Navigate via Tension, Describe Organizational Drivers</p>
+        </div>
+        <div class="frame"><img src="/site/img/backlog.jpg" width="1600" height="900" loading="lazy" alt="De backlog met zes fases van spanning tot afgerond, en de lijst met gemelde punten."></div>
+      </div>
+      <div class="step">
+        <div class="t">
+          <span class="num">2</span>
+          <h3>Besluit met consent</h3>
+          <p>Negen stappen, van het voorstel presenteren tot het besluit vieren. Een voorstel gaat door als niemand een bezwaar heeft. Zorgen worden genoteerd en gaan mee.</p>
+          <p class="s3">S3-patroon: Consent Decision-Making</p>
+        </div>
+        <div class="frame"><img src="/site/img/overleg.jpg" width="1600" height="900" loading="lazy" alt="Een consentronde over verschillende levertijden: drie keer geen bezwaar en één zorg."></div>
+      </div>
+      <div class="step">
+        <div class="t">
+          <span class="num">3</span>
+          <h3>Kijk terug op tijd</h3>
+          <p>Elk besluit krijgt criteria en een evaluatiedatum. Het besluitenlogboek en het overzicht laten zien welke evaluatie te laat is. Een besluit is een experiment, geen eindpunt.</p>
+          <p class="s3">S3-patroon: Evaluate and Evolve Policies</p>
+        </div>
+        <div class="frame"><img src="/site/img/besluiten.jpg" width="1600" height="900" loading="lazy" alt="Het besluitenlogboek met per besluit de criteria, de evaluatiedatum en wie verantwoordelijk is."></div>
+      </div>
+      <div class="step">
+        <div class="t">
+          <span class="num">4</span>
+          <h3>Zie hoe je organisatie werkt</h3>
+          <p>Kringen, rollen en domeinen op één kaart. Je ziet welke kring vastloopt, waar een rol te lang open staat en wie waarover gaat.</p>
+          <p class="s3">S3-patronen: Circle, Role, Clarify and Develop Domains</p>
+        </div>
+        <div class="frame"><img src="/site/img/organisatie.jpg" width="1600" height="900" loading="lazy" alt="De organisatie als geneste cirkels, met een detailpaneel van de Klantkring en haar leden."></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="vid" id="video" aria-labelledby="h-video">
+  <div class="wrap">
+    <div>
+      <p class="kick">In 30 seconden</p>
+      <h2 id="h-video">Zie het werken.</h2>
+      <p class="sub">Een rondgang door een voorbeeldorganisatie: overzicht, backlog, consent, besluiten, organisatie en beheer.</p>
+    </div>
+    <video controls preload="none" playsinline poster="/site/img/poster-pitch.jpg" width="1920" height="1080" aria-label="Pitchvideo van S3 Teamkompas, 30 seconden, met muziek en beeldteksten">
+      <source src="/app/video/pitch.mp4" type="video/mp4">
+    </video>
+  </div>
+</section>
+
+<section class="dark" id="hackathon" aria-labelledby="h-hk">
+  <div class="wrap">
+    <p class="kick">Hackathonmodus</p>
+    <h2 id="h-hk">Hackathon gehad. <em>En daarna?</em></h2>
+    <p class="sub">De meeste hackathons eindigen met applaus. Daarna verdwijnt het winnende idee in een verslag, omdat er geen route is van pitch naar besluit. De hackathonmodus legt die route aan: design thinking om te maken, Sociocratie 3.0 om te besluiten.</p>
+    <div class="hk">
+      <video controls preload="none" playsinline poster="/site/img/poster-hackathon.jpg" width="1920" height="1080" aria-label="Video over de hackathonmodus, 30 seconden">
+        <source src="/app/video/hackathon.mp4" type="video/mp4">
+      </video>
+      <ul>
+        <li><span class="tick" aria-hidden="true">✓</span><span><b>Zeven fases met een timer.</b> Van inleven en definiëren tot prototypen, testen en pitchen.</span></li>
+        <li><span class="tick" aria-hidden="true">✓</span><span><b>Live overzicht voor de organisator.</b> Je ziet welk team uitloopt en wie om hulp vraagt.</span></li>
+        <li><span class="tick" aria-hidden="true">✓</span><span><b>Snelle consentronde.</b> Is er geen bezwaar tegen het concept, dan gaat het team bouwen. Zorgen gaan mee naar de pitch.</span></li>
+        <li><span class="tick" aria-hidden="true">✓</span><span><b>Pitchkaart en jury.</b> Elke pitch op één kaart, de jury scoort op vaste criteria.</span></li>
+        <li><span class="tick" aria-hidden="true">✓</span><span><b>Door naar de backlog.</b> Elk resultaat wordt een driver met acceptatiecriteria en een evaluatiedatum, bij de kring die erover gaat.</span></li>
+      </ul>
+    </div>
+    <div class="shots">
+      <div class="frame"><img src="/site/img/hk-live.jpg" width="1600" height="900" loading="lazy" alt="Het live overzicht met drie teams. Team Onderweg vraagt om hulp en loopt uit."></div>
+      <div class="frame"><img src="/site/img/hk-pitch.jpg" width="1600" height="900" loading="lazy" alt="De pitchkaart van Team Welkom: Welkom vanaf de eerste minuut."></div>
+    </div>
+  </div>
+</section>
+
+<section id="eigen-server" aria-labelledby="h-server">
+  <div class="wrap">
+    <p class="kick">Beheer</p>
+    <h2 id="h-server">Op je eigen server, <em>met eigen accounts.</em></h2>
+    <p class="sub">S3 Teamkompas draait als Docker-container bij jou. De gegevens van je organisatie staan op je eigen server.</p>
+    <div class="cards">
+      <div class="card">
+        <span class="ic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span>
+        <h3>Eén commando</h3>
+        <p>Met <code>docker compose up -d</code> staat de app klaar. Collega's werken live samen: wat de een invult, ziet de ander direct.</p>
+      </div>
+      <div class="card">
+        <span class="ic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.2 3.2 0 010 7M21 20c0-2.6-1.6-4.8-4-5.6"/></svg></span>
+        <h3>Accounts per persoon</h3>
+        <p>Iedereen logt in met een eigen account. De server controleert bij elk verzoek wat iemand mag.</p>
+      </div>
+      <div class="card">
+        <span class="ic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L4.8 8.3l5-.7z"/></svg></span>
+        <h3>Coach via je eigen Azure</h3>
+        <p>Optioneel: een AI-coach die meedenkt over drivers en voorstellen, via je eigen Azure OpenAI of Claude. De sleutels blijven op de server.</p>
+      </div>
+    </div>
+    <div class="roles">
+      <div class="frame" style="box-shadow:0 0 0 1px var(--line),0 30px 70px #0d0e1022"><img src="/site/img/gebruikers.jpg" width="1600" height="900" loading="lazy" alt="Beheer, Gebruikers: zes accounts met de rollen beheerder, lid en lezer."></div>
+      <table>
+        <caption class="kick" style="text-align:left;padding-bottom:12px">Drie rollen</caption>
+        <tr><td>Beheerder</td><td>Alles, ook instellingen, accounts en back-ups.</td></tr>
+        <tr><td>Lid</td><td>Meewerken: spanningen, overleggen, besluiten en rollen.</td></tr>
+        <tr><td>Lezer</td><td>Alles lezen, niets wijzigen. Handig voor een raad van toezicht of advies.</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="vragen" aria-labelledby="h-vragen">
+  <div class="wrap">
+    <p class="kick">Veelgestelde vragen</p>
+    <h2 id="h-vragen">Wat mensen vooraf willen weten.</h2>
+    <div class="faq">
+      <details><summary>Moet ik Sociocratie 3.0 al kennen?</summary><p>Nee. Elke stap legt uit wat je doet en waarom, en de tab Uitleg beschrijft de belangrijkste begrippen. Wel helpt het als één persoon in het team de overleggen leidt.</p></details>
+      <details><summary>Kan ik het uitproberen zonder account?</summary><p>Ja. De <a href="/app/?demo">demo</a> laat een verzonnen organisatie zien met kringen, besluiten en een hackathon. Je kunt alles aanklikken. Er wordt niets opgeslagen.</p></details>
+      <details><summary>Werken collega's tegelijk in dezelfde gegevens?</summary><p>Ja. Iedereen logt in met een eigen account en ziet wijzigingen van anderen direct, ook tijdens een overleg.</p></details>
+      <details><summary>Waar staan onze gegevens?</summary><p>Op de server waar de app draait. Bij een eigen server is dat jullie eigen omgeving. Een beheerder kan op elk moment een back-up downloaden.</p></details>
+      <details><summary>Is de AI-coach verplicht?</summary><p>Nee. De app werkt volledig zonder. Zet je de coach aan, dan gaat dat via je eigen Azure OpenAI of via Claude, met een sleutel die alleen op de server staat.</p></details>
+      <details><summary>Kunnen we de hackathonmodus los gebruiken?</summary><p>Ja. Je zet een hackathon op met uitdagingen en teams, en na afloop gaan de resultaten naar de backlog van de kring die erover gaat. Daarvoor hoeft de rest van de organisatie nog niet met S3 te werken.</p></details>
+      <details><summary>Mogen we de S3-teksten gebruiken?</summary><p>Ja. Het S3-materiaal is gepubliceerd onder CC BY-SA 4.0. De Nederlandse bewerkingen in de app worden onder dezelfde licentie gedeeld, met naamsvermelding van de makers van S3.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="niet" aria-labelledby="h-niet">
+  <div class="wrap">
+    <div>
+      <p class="kick">Eerlijk is eerlijk</p>
+      <h2 id="h-niet">Voor wie dit niet is.</h2>
+    </div>
+    <ul>
+      <li>Zoek je een plek voor agenda's en notulen? Dan is dit te veel. S3 Teamkompas gaat over besluiten, niet over verslagen.</li>
+      <li>Moet een besluit altijd langs de directeur voor een handtekening? Dan werkt consent niet. Eerst moet helder zijn wie waarover gaat.</li>
+      <li>Wil je een app die de verandering voor je doet? Die bestaat niet. De app maakt het werken met S3 makkelijker, het team doet het werk.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="contact" id="contact" aria-labelledby="h-contact">
+  <div class="wrap">
+    <div class="cgrid">
+      <div>
+        <h2 id="h-contact">Wil je het zien in je eigen organisatie, <em>of je volgende hackathon ermee draaien?</em></h2>
+        <p class="lead2">Vertel in een paar zinnen wat je wilt bereiken. Je hoort binnen twee werkdagen van ons. Het eerste gesprek is kosteloos en duurt een uur, bij jou of online.</p>
+      </div>
+      <div class="cbox">
+        <div class="row"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><div><a class="mail" href="mailto:info@l-e-x.nl?subject=S3%20Teamkompas">info@l-e-x.nl</a><br><small>Zet "S3 Teamkompas" in het onderwerp.</small></div></div>
+        <div class="row"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg><div>Liever een formulier? Kies op de contactpagina van LeX voor "Een eerste gesprek".</div></div>
+        <div class="btns"><a class="btn d" href="mailto:info@l-e-x.nl?subject=S3%20Teamkompas">Mail ons</a><a class="btn l" href="https://l-e-x.nl/contact/">Naar het contactformulier</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="by" href="https://l-e-x.nl/" aria-label="Een product van LeX, naar l-e-x.nl">een product van <img src="/site/img/lex-wit.svg" alt="" height="36" style="height:36px;width:auto"></a>
+    <div>
+      <p>S3 Teamkompas bevat bewerkingen van <a href="https://sociocracy30.org/guide/">“Sociocracy 3.0 – A Practical Guide”</a> door James Priest, Bernhard Bockelbrink en Liliana David, gebruikt onder <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.nl">CC BY-SA 4.0</a>. De Nederlandse S3-teksten in de app worden onder dezelfde licentie gedeeld.</p>
+      <p style="margin-top:12px">LeX Consultancy B.V. · Kampstraat 2, 6336 VZ Hulsberg · KvK 78609348 · <a href="mailto:info@l-e-x.nl">info@l-e-x.nl</a></p>
+      <p style="margin-top:8px"><a href="/app/">Inloggen</a> · <a href="/app/?demo">Demo</a> · <a href="https://l-e-x.nl/">l-e-x.nl</a></p>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

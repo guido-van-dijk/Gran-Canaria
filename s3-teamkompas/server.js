@@ -10,6 +10,9 @@ const crypto = require('crypto');
 const PORT = Number(process.env.PORT || 8080);
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const PUBLIC = path.join(__dirname, 'public');
+const SITE = path.join(__dirname, 'site');
+// LANDING=1: de landingspagina op /, de app op /app/. Zonder LANDING staat de app op / (en ook op /app/).
+const LANDING = process.env.LANDING === '1';
 const AI_KEY = process.env.ANTHROPIC_API_KEY || '';
 const AI_MODEL = process.env.AI_MODEL || 'claude-sonnet-5-5';
 const COOKIE_SECURE = process.env.COOKIE_SECURE === '1';
@@ -222,7 +225,7 @@ function broadcast(msg) {
 }
 setInterval(() => { for (const res of clients.keys()) res.write(': ping\n\n'); }, 25000).unref();
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.vtt': 'text/vtt; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8', '.mp4': 'video/mp4', '.vtt': 'text/vtt; charset=utf-8' };
 const SEC = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'SAMEORIGIN' };
 
 function send(res, code, body, type = 'application/json') {
@@ -537,13 +540,19 @@ async function handleApi(req, res, p) {
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
-    const p = decodeURIComponent(url.pathname);
+    let p = decodeURIComponent(url.pathname);
+    if (p === '/app') { res.writeHead(301, { Location: '/app/' + url.search, ...SEC }); return res.end(); }
+    // De app werkt ook onder /app/: haar adressen (ook api/) zijn relatief.
+    if (p.startsWith('/app/')) p = p.slice(4);
     if (p.startsWith('/api/')) return await handleApi(req, res, p);
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Niet toegestaan', 'text/plain');
     // Statische bestanden bevatten geen gegevens en zijn zonder inloggen te laden.
     if (p.includes('\0')) return send(res, 400, 'Ongeldig', 'text/plain');
-    const file = path.normalize(path.join(PUBLIC, p === '/' ? 'index.html' : p));
-    if (!file.startsWith(PUBLIC + path.sep)) return send(res, 403, 'Verboden', 'text/plain');
+    const isSite = p.startsWith('/site/') || (LANDING && p === '/' && !url.pathname.startsWith('/app/'));
+    const ROOT = isSite ? SITE : PUBLIC;
+    const rel = isSite ? (p === '/' ? 'index.html' : p.slice(5)) : (p === '/' ? 'index.html' : p);
+    const file = path.normalize(path.join(ROOT, rel.endsWith('/') ? rel + 'index.html' : rel));
+    if (!file.startsWith(ROOT + path.sep)) return send(res, 403, 'Verboden', 'text/plain');
     if (path.extname(file) === '.mp4') return sendVideo(req, res, file);
     fs.readFile(file, (e, buf) => {
       if (e) return send(res, 404, 'Niet gevonden', 'text/plain');

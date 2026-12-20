@@ -68,6 +68,7 @@ AZURE_OPENAI_DEPLOYMENT=
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Optioneel: maakt bij de start de eerste beheerder, als er nog geen accounts zijn. |
 | `COOKIE_SECURE` | `1`: de inlogcookie gaat alleen over HTTPS. Zet dit als de app via HTTPS bereikbaar is. |
 | `TRUST_PROXY` | `1`: de server vertrouwt `X-Forwarded-For` en `X-Forwarded-Proto` van je reverse proxy (voor het IP-adres bij inlogpogingen en de HTTPS-cookie). Alleen aanzetten achter een proxy. |
+| `LANDING` | `1`: de landingspagina (map `site/`) staat op `/` en de app op `/app/`. Zonder deze instelling staat de app op `/`, zoals voorheen. De app is altijd ook via `/app/` bereikbaar. |
 | `APP_PASSWORD` | Vervallen. Vervangen door accounts; de server negeert het en meldt dat bij de start. |
 | `AZURE_OPENAI_ENDPOINT` | Adres van je eigen Azure-resource. Vul de drie Azure-instellingen samen in; bij een of twee blijft de coach uit. |
 | `AZURE_OPENAI_API_KEY` | Sleutel van die resource. Zet hem alleen in `.env`, nooit in git. |
@@ -124,3 +125,10 @@ De gegevens komen dan in de map `data/`.
 ## Bronnen en licentie
 
 De app is gebaseerd op *Sociocracy 3.0 – A Practical Guide* van Bernhard Bockelbrink, James Priest en Liliana David (sociocracy30.org), gepubliceerd onder CC BY-SA 4.0. De Nederlandse teksten in de app zijn eigen bewerkingen en vallen onder dezelfde licentie. In de app staat dit ook onder **Bronnen en licentie**.
+
+## Landingspagina
+
+De map `site/` bevat een landingspagina voor de app, bedoeld voor een eigen domein zoals `teamkompas.l-e-x.nl`. Zet `LANDING=1` in `.env`; dan staat de pagina op `/`, de app op `/app/` en de demo op `/app/?demo`. De pagina gebruikt de video's uit `public/video/` en laadt niets van andere sites.
+
+Lokaal bekijken: `LANDING=1 node server.js` en open http://localhost:8080.
+

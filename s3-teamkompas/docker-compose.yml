@@ -9,6 +9,8 @@ services:
       # Accounts: de eerste beheerder maak je in de app, of hier (alleen zolang er nog geen accounts zijn).
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # 1: landingspagina op /, de app op /app/.
+      LANDING: ${LANDING:-}
       # Achter een reverse proxy met HTTPS: zet beide op 1.
       COOKIE_SECURE: ${COOKIE_SECURE:-}
       TRUST_PROXY: ${TRUST_PROXY:-}

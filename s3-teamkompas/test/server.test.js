@@ -287,3 +287,20 @@ test('bootstrap met ADMIN_EMAIL en ADMIN_PASSWORD, en Secure-cookie achter HTTPS
   assert.match(c2.lastSetCookie, /; Secure/);
   await s2.stop();
 });
+
+test('landingspagina: met LANDING=1 staat de site op / en de app op /app/', async () => {
+  const L = await start({ LANDING: '1' });
+  const get = p => fetch(L.base + p, { redirect: 'manual' });
+  assert.match(await (await get('/')).text(), /minder praten, meer besluiten/);
+  const r = await get('/app'); assert.equal(r.status, 301); assert.equal(r.headers.get('location'), '/app/');
+  assert.match(await (await get('/app/')).text(), /<script src="core.js">/);
+  assert.equal((await get('/app/style.css')).status, 200);
+  const viaApp = await get('/app/api/ping'); assert.equal(viaApp.status, 200);
+  assert.deepEqual(await viaApp.json(), await (await get('/api/ping')).json());
+  assert.equal((await get('/site/img/lex-wit.svg')).status, 200);
+  assert.equal((await get('/site/..%2fserver.js')).status, 403);
+  assert.equal((await get('/site/..%2f..%2fpackage.json')).status, 403);
+  // zonder LANDING blijft de app op /
+  assert.match(await (await fetch(S.base + '/')).text(), /<script src="core.js">/);
+  await L.stop();
+});
