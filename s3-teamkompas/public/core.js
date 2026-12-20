@@ -31,22 +31,23 @@ const STEPS=[
   {t:'Zorgen en vastleggen',h:'Zijn er zorgen die de moeite waard zijn om nu te horen? Leg het besluit vast, met de zorgen bij de evaluatiecriteria.'}];
 const LAST=STEPS.length-1;
 const PRIO={hoog:'Hoog',middel:'Middel',laag:'Laag'};
-const SOORTEN=[['team','Team'],['sectie','Sectie of vakgroep'],['mt','Leiding of MT'],['leerlingen','Leerlingenraad'],['werkgroep','Werkgroep'],['overig','Overig']];
+const {T,soorten,soortNaam}=window.S3TAAL;
 const HOOFD='hoofd';
 
-const S={drivers:{},domeinen:{},kringen:{},team:{naam:'',leden:[],facilitator:'',notulist:''},kring:HOOFD,view:'backlog',filter:'',open:null,sel:null,openDom:null,openEval:null,aiOut:{},busy:{},armed:null,mode:'connecting',moveTo:{}};
+const S={drivers:{},domeinen:{},kringen:{},instellingen:{},team:{naam:'',leden:[],facilitator:'',notulist:''},kring:HOOFD,view:'backlog',filter:'',open:null,sel:null,openDom:null,openEval:null,aiOut:{},busy:{},armed:null,mode:'connecting',moveTo:{}};
 let db=null,local=false,ai=null,pending=false,started=false;
-const timers={},chains={},cols=['drivers','domeinen','kringen'];
+const timers={},chains={},cols=['drivers','domeinen','kringen','instellingen'];
 const LK='s3-teamkompas-v1',PK='s3-teamkompas-pref';
-try{const p=JSON.parse(localStorage.getItem(PK)||'{}');if(p.kring)S.kring=p.kring;if(p.me)S.me=p.me;if(p.meet)S.meet=true}catch(e){}
-function savePref(){try{localStorage.setItem(PK,JSON.stringify({kring:S.kring,me:S.me||'',meet:!!S.meet}))}catch(e){}}
+if(!window.S3DEMO)try{const p=JSON.parse(localStorage.getItem(PK)||'{}');if(p.kring)S.kring=p.kring;if(p.me)S.me=p.me;if(p.meet)S.meet=true}catch(e){}
+if(window.S3DEMO)S.kring=window.S3DEMO.start;
+function savePref(){if(window.S3DEMO)return;try{localStorage.setItem(PK,JSON.stringify({kring:S.kring,me:S.me||'',meet:!!S.meet}))}catch(e){}}
 
 function flash(m,undo){const t=$('#toast');t.textContent=m;t.classList.toggle('act',!!undo);
   if(undo){const b=document.createElement('button');b.type='button';b.textContent='Ongedaan maken';b.onclick=()=>{try{undo()}catch(e){console.error(e)}t.classList.remove('on');render(true)};t.append(b)}
   t.classList.add('on');clearTimeout(flash.t);flash.t=setTimeout(()=>t.classList.remove('on'),undo?8000:2800)}
 let statusBase='',inflight=0;
 const setStatus=h=>{statusBase=h;showSave()};
-function showSave(){const el=$('#status');if(!el)return;const busy=inflight>0||Object.keys(timers).length>0;el.innerHTML=statusBase+(db&&S.mode==='db'?(busy?' · <span>Opslaan…</span>':' · <span>Alles opgeslagen</span>'):'')}
+function showSave(){const el=$('#status');if(!el)return;const busy=inflight>0||Object.keys(timers).length>0;el.innerHTML=statusBase+(db&&S.mode==='db'&&!window.S3DEMO?(busy?' · <span>Opslaan…</span>':' · <span>Alles opgeslagen</span>'):'')}
 const normTeam=t=>({naam:t?.naam||'',leden:Array.isArray(t?.leden)?[...t.leden]:[],facilitator:t?.facilitator||'',notulist:t?.notulist||''});
 
 /* ---------- opslag ---------- */
@@ -149,7 +150,7 @@ function vBacklog(){
   const list=all.filter(d=>!S.filter||d.status===S.filter);
   const form=`<form class="card" id="fNew"><h2>Spanning melden</h2>
     <p class="small mut">Een spanning is alles wat je opvalt en waar ${esc(cur().naam||'het team')} iets mee zou moeten: een probleem, een kans, een irritatie.</p>
-    <label class="f" for="nTxt"><span>Wat merk je op?</span><textarea id="nTxt" required placeholder="Bijvoorbeeld: nieuwe leerlingen weten in de eerste week niet bij wie ze terechtkunnen."></textarea></label>
+    <label class="f" for="nTxt"><span>Wat merk je op?</span><textarea id="nTxt" required placeholder="Bijvoorbeeld: ${esc(T('spanning'))}"></textarea></label>
     <label class="f" for="nWie"><span>Gemeld door</span><input id="nWie" list="leden" autocomplete="off" value="${esc(S.me||'')}"></label>
     <button class="b">Toevoegen aan backlog</button>
     ${S.justAdded&&S.drivers[S.justAdded]?`<div class="added" role="status"><p><b>Toegevoegd:</b> ${esc(title(S.drivers[S.justAdded]))}</p><div class="row"><button type="button" class="b o" data-act="open" data-id="${S.justAdded}">Nu uitwerken</button>${S.me?`<button type="button" class="b o" data-act="mine">Mijn meldingen</button>`:''}</div></div>`:''}</form>`;
@@ -166,7 +167,7 @@ function startChecklist(){
   const k=cur(),L=k.leden||[];
   const plan=Object.values(S.overleggen||{}).some(o=>inKring(o));
   const items=[[L.length>=2,'Voeg de leden van de kring toe','#kring'],[!!k.facilitator,'Kies een facilitator','#kring'],[false,'Meld de eerste spanning','#nTxt'],[plan,'Plan het eerste overleg','#agenda']];
-  return `<div class="empty"><h3>Aan de slag met ${esc(k.naam||'deze kring')}</h3><p>Vier stappen om te beginnen. Wil je eerst rondkijken? Laad dan drie voorbeelden uit een schoolteam.</p>
+  return `<div class="empty"><h3>Aan de slag met ${esc(k.naam||'deze kring')}</h3><p>Vier stappen om te beginnen. Nieuw met Sociocratie 3.0? Lees eerst de <a href="#uitleg">uitleg</a>. Wil je eerst rondkijken? ${window.S3LOCAL?'Open <a href="?demo#overzicht">de demo</a> met een ingevulde organisatie, of laad':'Laad'} dan drie voorbeelden.</p>
   <ol class="check">${items.map(([ok,t,h])=>`<li class="${ok?'ok':''}"><i aria-hidden="true">${ok?'✓':''}</i><span>${ok?esc(t):`<a href="${h}"${h==='#nTxt'?' data-act="focusNew"':''}>${esc(t)}</a>`}</span>${ok?'<span class="sr">(gedaan)</span>':''}</li>`).join('')}</ol>
   <button class="b o" data-act="seed">Voorbeelden laden</button></div>`;
 }
@@ -190,10 +191,10 @@ function editor(d){
   return `<div class="body">
     ${hist}
     ${fld('Spanning','drivers',id,'spanning','area')}
-    <div class="row" style="margin:-4px 0 14px">${ai?`<button class="b o" data-act="aiDriver" data-id="${id}" ${S.busy[k]?'disabled':''}>${S.busy[k]?'Coach denkt na…':'Coach: formuleer als driver'}</button>`:''}<span class="small mut">Een driver beschrijft wat er gebeurt en waarom dat ertoe doet. Wat er nodig is (de requirement) beschrijf je apart, nog zonder oplossing.</span></div>
+    <div class="row" style="margin:-4px 0 14px">${ai?`<button class="b o" data-act="aiDriver" data-id="${id}" ${S.busy[k]?'disabled':''}>${S.busy[k]?'Coach denkt na…':'AI-coach: formuleer als driver'}</button>`:''}<span class="small mut">Een driver beschrijft wat er gebeurt en waarom dat ertoe doet. Wat er nodig is (de requirement) beschrijf je apart, nog zonder oplossing.</span></div>
     ${S.aiOut[k]?`<div class="ai">${esc(S.aiOut[k])}</div>`:''}
     <div class="grid g2b">
-      <div><h3 style="margin-top:0">Driver</h3>${fld('Korte titel','drivers',id,'titel')}${fld('Soort','drivers',id,'soort','select',[['','—'],['probleem','Probleem'],['kans','Kans']])}${fld('Situatie','drivers',id,'situatie','area','Wat gebeurt er? Feitelijk, zonder oordeel.')}${fld('Effect','drivers',id,'effect','area','Wat is het gevolg voor het team of de organisatie?')}${fld('Waarom relevant','drivers',id,'impact','area','Waarom doet dit ertoe voor het doel van de school?')}</div>
+      <div><h3 style="margin-top:0">Driver</h3>${fld('Korte titel','drivers',id,'titel')}${fld('Soort','drivers',id,'soort','select',[['','—'],['probleem','Probleem'],['kans','Kans']])}${fld('Situatie','drivers',id,'situatie','area','Wat gebeurt er? Feitelijk, zonder oordeel.')}${fld('Effect','drivers',id,'effect','area','Wat is het gevolg voor het team of de organisatie?')}${fld('Waarom relevant','drivers',id,'impact','area','Waarom doet dit ertoe voor het doel van de organisatie?')}</div>
       <div><h3 style="margin-top:0">Wat is nodig (requirement)</h3>${fld('Samenvatting','drivers',id,'behoefte','area','Een toestand die waardevol is om te bereiken of te behouden. Nog geen oplossing.')}${fld('Beoogde uitkomst','drivers',id,'uitkomst','area','Welke waarneembare resultaten?','style="min-height:56px"')}${fld('Voorwaarden','drivers',id,'voorwaarden','area','Wat moet er gelden om dat te bereiken?','style="min-height:56px"')}${fld('Acceptatiecriteria','drivers',id,'criteria','area','Waaraan toets je een voorstel?','style="min-height:56px"')}
       <div class="grid g2b">${fld('Prioriteit','drivers',id,'prio','select',[['hoog','Hoog'],['middel','Middel'],['laag','Laag']])}${fld('Trekker','drivers',id,'eigenaar','text','Wie zorgt dat het verder komt?','list="leden" autocomplete="off"')}</div></div>
     </div>
@@ -222,7 +223,7 @@ function vOverleg(){
 }
 const members=d=>(d.overleg?.leden)||[];
 const driverOK=d=>!!(String(d.situatie||'').trim()&&(String(d.behoefte||'').trim()||String(d.uitkomst||'').trim()));
-const DOELVRAGEN=[['helder','Zijn de situatie en wat er nodig is helder genoeg beschreven?'],['organisatie','Is dit een driver voor de organisatie (helpt reageren de school haar doel te bereiken)?'],['relevant','Is het relevant voor ons, deze kring, om op te reageren?'],['passend','Is wat er nodig is (de requirement) passend?']];
+const DOELVRAGEN=[['helder','Zijn de situatie en wat er nodig is helder genoeg beschreven?'],['organisatie','Is dit een driver voor de organisatie (helpt reageren de organisatie haar doel te bereiken)?'],['relevant','Is het relevant voor ons, deze kring, om op te reageren?'],['passend','Is wat er nodig is (de requirement) passend?']];
 const doelOK=d=>DOELVRAGEN.every(([k])=>d.overleg?.doel?.[k]===true);
 const consentOK=d=>{const L=members(d);return L.length>0&&L.every(m=>m.keuze)&&!L.some(m=>m.keuze==='bezwaar')};
 const KEUZES=[['consent','Geen'],['zorg','Zorg'],['bezwaar','Mogelijk bezwaar']];
@@ -262,7 +263,7 @@ function stepBody(d,stap){
     +`<div class="row"><a href="#backlog" data-act="openFromOverleg" data-id="${id}">Driver bewerken of doorzetten naar een andere kring</a><button class="b o" data-act="close" data-id="${id}">Afvoeren: geen driver voor ons</button></div>`;
   if(stap===1){const k='vs-'+id;return statement(d)+fld('Voorstel','drivers',id,'overleg.voorstel','area','Wat gaan we doen, wie is waarvoor verantwoordelijk, wanneer evalueren we en waaraan zien we dat het werkt?','style="min-height:160px"')
     +(String(o.voorstel||'').trim()?'':`<p class="small mut">Nog geen voorstel? In S3 wordt een voorstel meestal vooraf gevormd en rondgestuurd. Gebruik daarvoor "Voorstel vormen" bij de driver in de backlog, of schrijf het hier ter plekke.</p>`)
-    +(ai?`<button class="b o" data-act="aiVoorstel" data-id="${id}" ${S.busy[k]?'disabled':''}>${S.busy[k]?'Coach denkt na…':'Coach: schets een eerste voorstel'}</button>`:'')+(S.aiOut[k]?`<div class="ai"><p>${esc(S.aiOut[k])}</p><button class="b o" data-act="takeVoorstel" data-id="${id}">Overnemen als voorstel</button></div>`:'')}
+    +(ai?`<button class="b o" data-act="aiVoorstel" data-id="${id}" ${S.busy[k]?'disabled':''}>${S.busy[k]?'Coach denkt na…':'AI-coach: schets een eerste voorstel'}</button>`:'')+(S.aiOut[k]?`<div class="ai"><p>${esc(S.aiOut[k])}</p><button class="b o" data-act="takeVoorstel" data-id="${id}">Overnemen als voorstel</button></div>`:'')}
   if(stap===2)return vs+fld('Vragen en antwoorden','drivers',id,'overleg.vragen','area','Alleen vragen om te begrijpen wát er staat. Verduidelijk zo nodig de tekst van het voorstel, maar verander niet wat er wordt voorgesteld.','style="min-height:160px"');
   if(stap===3)return vs+(noLeden||ledenBar+L.map((m,i)=>fld(esc(m.lid),'drivers',id,`overleg.leden.${i}.reactie`,'area','','style="min-height:60px"')).join(''));
   if(stap===4){
@@ -280,7 +281,7 @@ function stepBody(d,stap){
     return vs+(pos.length>1?`<div class="row" style="margin-bottom:12px"><span class="small mut">Wie eerst?</span>${pos.map(p=>`<button class="b ${p.i===ti?'':'o'}" data-act="toetsKies" data-id="${id}" data-i="${p.i}" aria-pressed="${p.i===ti}">${esc(p.lid)}</button>`).join('')}</div>`:'')
       +`<div class="member"><b>${esc(m.lid)}</b>${fld('Het argument','drivers',id,`overleg.leden.${ti}.tekst`,'area','Wat gebeurt er als we het voorstel ongewijzigd aannemen?')}
       <fieldset class="doel"><legend>Laat het argument zien dat het voorstel ongewijzigd…</legend>${chk('leidt tot gevolgen die we willen vermijden','drivers',id,`overleg.leden.${ti}.t1`)}${chk('kan leiden tot gevolgen die we willen vermijden, en dat is een risico dat we niet willen nemen','drivers',id,`overleg.leden.${ti}.t2`)}${chk('of dat er een waardevolle manier is om het beter te doen','drivers',id,`overleg.leden.${ti}.t3`)}</fieldset>
-      ${ai?`<button class="b o" data-act="aiBezwaar" data-id="${id}" data-i="${ti}" ${S.busy[k]?'disabled':''}>${S.busy[k]?'Coach denkt na…':'Coach: is dit een bezwaar?'}</button>`:''}${S.aiOut[k]?`<div class="ai">${S.aiOut[k]}</div>`:''}
+      ${ai?`<button class="b o" data-act="aiBezwaar" data-id="${id}" data-i="${ti}" ${S.busy[k]?'disabled':''}>${S.busy[k]?'Coach denkt na…':'AI-coach: is dit een bezwaar?'}</button>`:''}${S.aiOut[k]?`<div class="ai">${S.aiOut[k]}</div>`:''}
       <div class="row" style="margin-top:12px"><button class="b a" data-act="toetsJa" data-id="${id}" data-i="${ti}">Het is een bezwaar: verwerken</button><button class="b o" data-act="toetsNee" data-id="${id}" data-i="${ti}">Geen bezwaar: noteer als zorg</button></div></div>`;
   }
   if(stap===6){
@@ -345,7 +346,7 @@ function vBesluiten(){
 function vDomeinen(){
   const ds=Object.entries(S.domeinen).map(([id,d])=>({id,...d})).filter(d=>inKring(d)).sort((a,b)=>String(a.naam||'').localeCompare(String(b.naam||'')));
   const form=`<form class="card" id="fDom"><h2>Domein toevoegen</h2><p class="small mut">Een domein is een afgebakend gebied van verantwoordelijkheid en zeggenschap, belegd bij een persoon, rol of kring.</p>
-    <label class="f" for="dNaam"><span>Naam</span><input id="dNaam" required placeholder="Bijvoorbeeld: introductieweek brugklas"></label>
+    <label class="f" for="dNaam"><span>Naam</span><input id="dNaam" required placeholder="Bijvoorbeeld: ${esc(T('domein'))}"></label>
     <label class="f" for="dBij"><span>Belegd bij</span><input id="dBij" list="leden" autocomplete="off"></label>
     <button class="b">Domein toevoegen</button></form>`;
   const list=ds.length?`<div class="list">${ds.map(d=>{const open=S.openDom===d.id;const ev=d.evaluatie&&d.evaluatie<=today();return `<article class="item${open?' open':''}"><button class="head" data-act="openDom" data-id="${d.id}" aria-expanded="${open}"><span class="t">${esc(d.naam||'Naamloos domein')}</span><span class="row">${ev?'<span class="chip hot">Evalueren</span>':''}<span class="chip">${esc(d.belegdBij||'niet belegd')}</span></span>${d.doel?`<span class="m">${esc(d.doel)}</span>`:''}</button>${open?`<div class="body"><p class="small mut">Begin met de vijf kernpunten (gemarkeerd met *). Vul de rest aan zodra je het domein beter kent.</p><div class="grid g2b"><div>${fld('Naam','domeinen',d.id,'naam')}${fld('Doel (primaire driver) *','domeinen',d.id,'doel','area','Waarom bestaat dit domein? Welke driver beantwoordt het?')}${fld('Kernverantwoordelijkheden *','domeinen',d.id,'verantwoordelijkheden','area','Wat wordt hier gedaan en besloten?')}${fld('Klanten en wat zij krijgen *','domeinen',d.id,'klanten','area','Voor wie, en wat leveren we op?','style="min-height:56px"')}${fld('Verantwoordelijkheden van de delegator *','domeinen',d.id,'delegatorVerantw','area','Wat doet de delegator: middelen, steun, evaluatie?','style="min-height:56px"')}${fld('Afhankelijkheden','domeinen',d.id,'afhankelijkheden','area','Met wie moet je afstemmen?','style="min-height:56px"')}</div><div>${fld('Randvoorwaarden','domeinen',d.id,'randvoorwaarden','area','Grenzen: budget, beleid, wat niet mag.')}${fld('Externe uitdagingen','domeinen',d.id,'uitdagingen','area','Wat kan tegenzitten?','style="min-height:56px"')}${fld('Middelen','domeinen',d.id,'middelen','area','Tijd, budget, ruimtes, materialen.','style="min-height:56px"')}${fld('Benodigde competenties','domeinen',d.id,'competenties','area','','style="min-height:56px"')}${fld('Metingen en rapportage','domeinen',d.id,'metrics','area','Wat houden we bij en hoe vaak delen we het?','style="min-height:56px"')}<div class="grid g2b">${fld('Gedelegeerd door','domeinen',d.id,'delegator')}${fld('Belegd bij','domeinen',d.id,'belegdBij','text','','list="leden" autocomplete="off"')}</div>${fld('Evaluatiedatum *','domeinen',d.id,'evaluatie','date')}</div></div><div class="row" style="justify-content:flex-end"><button class="b d" data-act="delDom" data-id="${d.id}">Verwijderen</button></div></div>`:''}</article>`}).join('')}</div>`
@@ -359,8 +360,8 @@ function vKring(){
   const parents=[['','Geen (bovenste kring)'],...kringen().filter(x=>x.id!==id&&!isDescendant(x.id,id)).map(x=>[x.id,x.naam||'Naamloze kring'])];
   const empty=!Object.values(S.drivers).some(d=>inKring(d,id))&&!Object.values(S.domeinen).some(d=>inKring(d,id));
   return `<div class="grid g2b"><div class="card"><h2>Kring: ${esc(k.naam||'naamloos')}</h2>
-    ${fld('Naam','kringen',id,'naam','text','','placeholder="Bijvoorbeeld: Kernteam onderbouw"')}
-    <div class="grid g2b">${fld('Soort','kringen',id,'soort','select',SOORTEN)}${fld('Bovenliggende kring','kringen',id,'ouder','select',parents)}</div>
+    ${fld('Naam','kringen',id,'naam','text','',`placeholder="Bijvoorbeeld: ${esc(T('kring'))}"`)}
+    <div class="grid g2b">${fld('Soort','kringen',id,'soort','select',soorten(k.soort))}${fld('Bovenliggende kring','kringen',id,'ouder','select',parents)}</div>
     <form id="fLid" class="row" style="align-items:flex-end;margin-bottom:12px"><label class="f" for="lidNaam" style="flex:1;margin:0"><span>Lid toevoegen</span><input id="lidNaam" autocomplete="off" required></label><button class="b">Toevoegen</button></form>
     <div class="chips" style="margin-bottom:16px">${L.length?L.map((l,i)=>`<span class="chip">${esc(l)}<button data-act="delLid" data-i="${i}" aria-label="${esc(l)} verwijderen">×</button></span>`).join(''):'<span class="small mut">Nog geen leden.</span>'}</div>
     <div class="grid g2b">${fld('Facilitator','kringen',id,'facilitator','select',opts)}${fld('Notulist','kringen',id,'notulist','select',opts)}</div>
@@ -369,9 +370,9 @@ function vKring(){
     ${runHook('kringPanel',k,id)}
     ${id!==HOOFD?`<div class="row" style="justify-content:flex-end">${empty?`<button class="b d" data-act="delKring">Kring verwijderen</button>`:'<span class="small mut">Een kring met drivers of domeinen kan niet verwijderd worden.</span>'}</div>`:''}
   </div>
-  <div class="grid" style="align-content:start"><form class="card" id="fKring"><h2>Nieuwe kring</h2><p class="small mut">Bijvoorbeeld een sectie, werkgroep of de leerlingenraad. Je kunt de huidige kring als bovenliggende kring kiezen.</p>
+  <div class="grid" style="align-content:start"><form class="card" id="fKring"><h2>Nieuwe kring</h2><p class="small mut">Bijvoorbeeld ${esc(T('subkring'))}. Je kunt de huidige kring als bovenliggende kring kiezen.</p>
     <label class="f" for="kNaam"><span>Naam</span><input id="kNaam" required autocomplete="off"></label>
-    <label class="f" for="kSoort"><span>Soort</span><select id="kSoort">${SOORTEN.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>
+    <label class="f" for="kSoort"><span>Soort</span><select id="kSoort">${soorten().map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>
     <label class="f" for="kOuder"><span>Bovenliggende kring</span><select id="kOuder"><option value="">Geen</option>${kringen().map(x=>`<option value="${esc(x.id)}"${x.id===id?' selected':''}>${esc(x.naam||'Naamloze kring')}</option>`).join('')}</select></label>
     <button class="b">Kring aanmaken</button></form>
   <div class="card"><h2>Spiekbrief</h2><dl class="pr">
@@ -386,18 +387,8 @@ function vKring(){
 function isDescendant(a,b){let x=kringOf(a),n=0;while(x&&x.ouder&&n++<50){if(x.ouder===b)return true;x=kringOf(x.ouder)}return false}
 
 function vOrganisatie(){
-  const ks=kringen();
-  const stats=id=>{const ds=Object.values(S.drivers).filter(d=>inKring(d,id));return {open:ds.filter(d=>d.status!=='klaar'&&d.status!=='besluit').length,bes:ds.filter(d=>d.status==='besluit').length,od:ds.filter(overdue).length,in:ds.filter(d=>(d.herkomst||[]).length&&d.status!=='klaar').length}};
-  const kids=p=>ks.filter(k=>(k.ouder||'')===p&&k.id!==p);
-  const roots=ks.filter(k=>!k.ouder||!kringOf(k.ouder));
-  const tree=list=>`<ul class="tree">${list.map(k=>`<li><button data-act="goKring" data-id="${esc(k.id)}" class="${k.id===S.kring?'cur':''}"><span class="kdot kc${kSlot(k.id)}" aria-hidden="true"></span>${esc(k.naam||'Naamloze kring')}</button>${k.vertegenwoordiger?` <span class="small mut">· vertegenwoordiger ${esc(k.vertegenwoordiger)}</span>`:''}${kids(k.id).length?tree(kids(k.id)):''}</li>`).join('')}</ul>`;
-  const soort=s=>(SOORTEN.find(x=>x[0]===s)||['',''])[1];
-  return `<div class="grid g2"><div class="card"><h2>Structuur</h2><p class="small mut">Kringen en hun bovenliggende kring. Klik om naar een kring te gaan.</p>${tree(roots)}</div>
-  <section><h2>Alle kringen</h2><div class="org">${ks.map(k=>{const s=stats(k.id);return `<div class="kcard kc${kSlot(k.id)}${k.id===S.kring?' cur':''}"><div class="row sp"><b>${esc(k.naam||'Naamloze kring')}</b><span class="chip">${esc(soort(k.soort)||'Team')}</span></div>
-    <span class="small mut">${(k.leden||[]).length} leden${k.facilitator?' · facilitator '+esc(k.facilitator):''}</span>
-    ${stageBar(listDrivers(k.id),true)}<div class="nums"><div><b>${s.open}</b>open</div><div><b>${s.bes}</b>besluiten</div><div><b class="${s.od?'hot':''}">${s.od}</b>evalueren</div></div>
-    ${s.in?`<span class="small"><span class="chip hot">${s.in} doorgezet</span></span>`:''}
-    <button class="b o" data-act="goKring" data-id="${esc(k.id)}">Open kring</button></div>`}).join('')}</div></section></div>${orgOverview()}`;
+  return `${window.S3.cirkels?.view()||''}${orgOverview()}
+  <div class="card" style="margin-top:24px"><label class="f" for="orgSoort"><span>Soort organisatie</span><em>Past de voorbeelden, kringsoorten, rollen en de AI-coach aan. Geldt voor iedereen.</em><select id="orgSoort">${window.S3TAAL.keuzes.map(([v,t])=>`<option value="${v}"${v===window.S3TAAL.soort()?' selected':''}>${esc(t)}</option>`).join('')}</select></label></div>`;
 }
 function orgOverview(){
   const all=listDrivers(null);
@@ -433,7 +424,7 @@ function vBronnen(){
   <p>Deze app helpt teams te werken met <b>Sociocratie 3.0 (S3)</b>. De beschrijvingen zijn gebaseerd op de officiële S3-gids: <i>Sociocracy 3.0 – A Practical Guide</i> door Bernhard Bockelbrink, James Priest en Liliana David, beschikbaar via sociocracy30.org.</p>
   <p>Het S3-materiaal is gepubliceerd onder de licentie <b>Creative Commons Naamsvermelding-GelijkDelen 4.0 (CC BY-SA 4.0)</b>. De Nederlandse teksten in deze app zijn eigen bewerkingen en worden onder dezelfde licentie gedeeld.</p>
   <h3>Gebruikte patronen</h3><dl class="pr">${P.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
-  <p class="small mut">De app is een hulpmiddel, geen officiële S3-uitgave. Pas de werkwijze aan wat bij jullie school past: S3 is bedoeld om patronen te kiezen die helpen, niet om alles over te nemen.</p></div>`;
+  <p class="small mut">De app is een hulpmiddel, geen officiële S3-uitgave. Pas de werkwijze aan wat bij jullie organisatie past: S3 is bedoeld om patronen te kiezen die helpen, niet om alles over te nemen.</p></div>`;
 }
 
 /* ---------- render ---------- */
@@ -455,7 +446,7 @@ function render(force){
   const m=$('#main');
   if(S.mode==='connecting'&&!local){m.innerHTML='<p class="mut">Gegevens van je team ophalen…</p>';return}
   const v=VIEWS.find(x=>x.key===S.view)||VIEWS[0];
-  try{m.innerHTML=v.render()}catch(e){console.error(e);m.innerHTML=`<div class="empty"><h3>Dit onderdeel kon niet worden getoond</h3><p>${esc(e.message)}</p></div>`}
+  try{m.innerHTML=runHook('viewTop',v)+v.render()}catch(e){console.error(e);m.innerHTML=`<div class="empty"><h3>Dit onderdeel kon niet worden getoond</h3><p>${esc(e.message)}</p></div>`}
   try{v.after&&v.after(m)}catch(e){console.error(e)}
   renderScale();
   if(restore){const k=restore;restore=null;let el=null;try{el=document.querySelector(k)}catch(e){}
@@ -475,6 +466,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.id==='orgSoort'){put('instellingen','org',{...(S.instellingen.org||{}),soort:t.value},true);restore='#orgSoort';t.blur();render(true);flash('De app gebruikt nu woorden voor: '+t.selectedOptions[0].text);return}
   if(t.id==='krSel'){setKring(t.value);return}
   if(t.id==='selDrv'){S.sel=t.value||null;if(S.sel&&S.drivers[S.sel]){ensureLeden(S.drivers[S.sel]);put('drivers',S.sel,S.drivers[S.sel],true)}restore=S.sel?'#ovCard h2':'#selDrv';render(true);return}
   if(t.matches('select[data-b]')){restore=focusKey(t);t.blur();render(true)}
@@ -580,7 +572,7 @@ ${d.situatie?'Huidige situatie-tekst: '+JSON.stringify(d.situatie):''}`);
   const dd=S.drivers[id];
   if(v&&dd){for(const f of ['titel','situatie','effect','behoefte','impact','uitkomst'])if(typeof v[f]==='string'&&v[f].trim())dd[f]=v[f].trim();
     if(dd.status==='spanning'&&dd.situatie&&dd.behoefte)dd.status='driver';
-    S.aiOut[k]=typeof v.tip==='string'?'Coach: '+v.tip+' Controleer de tekst en pas aan waar nodig.':'Controleer de tekst en pas aan waar nodig.';
+    S.aiOut[k]=typeof v.tip==='string'?'AI-coach: '+v.tip+' Controleer de tekst en pas aan waar nodig.':'Controleer de tekst en pas aan waar nodig.';
     put('drivers',id,dd,true)}
   render(true);
 }
@@ -605,11 +597,12 @@ Inbreng: ${JSON.stringify(m.tekst||'')}`);
 
 /* ---------- voorbeelden ---------- */
 function seed(){
+  const [a,b]=T('seed');
   const ex=[
-    {titel:'Nieuwe leerlingen vinden hun weg niet',spanning:'Nieuwe leerlingen weten in de eerste week niet bij wie ze terechtkunnen.',situatie:'In de eerste schoolweek melden zich dagelijks brugklassers bij de receptie met vragen over rooster, lokalen en wie hun mentor is.',effect:'Leerlingen voelen zich onzeker en de receptie raakt overbelast.',behoefte:'Een vast en bekend aanspreekpunt voor nieuwe leerlingen in hun eerste weken.',impact:'Een goede start bepaalt mede hoe veilig leerlingen zich het hele jaar voelen.',status:'driver',prio:'hoog',melder:'Voorbeeld'},
+    {titel:a[0],spanning:a[1],situatie:a[2],effect:a[3],behoefte:a[4],impact:a[5],status:'driver',prio:'hoog',melder:'Voorbeeld'},
     {titel:'Overleg loopt structureel uit',spanning:'Ons teamoverleg loopt bijna altijd uit en we komen niet aan de belangrijke punten toe.',status:'spanning',prio:'middel',melder:'Voorbeeld'},
-    {titel:'Roosterwijzigingen komen te laat door',spanning:'Roosterwijzigingen horen we vaak pas op de dag zelf.',situatie:'Wijzigingen in het rooster worden gemiddeld een dag van tevoren gecommuniceerd.',effect:'Docenten kunnen lessen niet goed voorbereiden; leerlingen missen informatie.',behoefte:'Roosterwijzigingen minstens drie werkdagen vooraf bij docenten en leerlingen.',status:'besluit',prio:'middel',melder:'Voorbeeld',
-      besluit:{tekst:'Roosterwijzigingen gaan voortaan op maandag en donderdag in één bundel uit via de schoolapp. Spoedwijzigingen alleen bij ziekte.',datum:today(),evaluatie:today(),wie:'Voorbeeld',criteria:'Minder dan 2 klachten per maand over late wijzigingen.'}}];
+    {titel:b[0],spanning:b[1],situatie:b[2],effect:b[3],behoefte:b[4],status:'besluit',prio:'middel',melder:'Voorbeeld',
+      besluit:{tekst:b[5],datum:today(),evaluatie:today(),wie:'Voorbeeld',criteria:'Minder dan 2 klachten per maand hierover.'}}];
   for(const x of ex)put('drivers',uid(),{...x,gemaakt:today(),kring:S.kring},true);
   flash('Drie voorbeelden geladen. Verwijder ze wanneer je wilt.');
 }
@@ -641,8 +634,11 @@ function start(){
     if(!d){clearTimeout(slow);goLocal();return}
     db=d;
     const err=e=>{clearTimeout(slow);setStatus('<b>Kan gegevens niet laden</b> · '+esc(e?.message||'onbekende fout'))};
-    db.collection('drivers').onSnapshot(snap=>{apply('drivers',snap);if(S.mode==='connecting'){clearTimeout(slow);S.mode='db';setStatus('<b>Gedeeld met je team</b> · wijzigingen worden automatisch opgeslagen')}render()},err);
-    for(const c of cols.filter(c=>c!=='drivers'))db.collection(c).onSnapshot(snap=>{apply(c,snap);render()},err);
+    const nodig=new Set(['drivers','kringen']);
+    const klaar=c=>{nodig.delete(c);if(!nodig.size&&S.mode==='connecting'){clearTimeout(slow);S.mode='db';setStatus(window.S3DEMO?'<b>Demo</b> · er wordt niets bewaard':'<b>Gedeeld met je team</b> · wijzigingen worden automatisch opgeslagen')}};
+    // Pas tonen als ook de kringen er zijn; anders valt de gekozen kring terug op de eerste.
+    db.collection('drivers').onSnapshot(snap=>{apply('drivers',snap);klaar('drivers');render()},err);
+    for(const c of cols.filter(c=>c!=='drivers'))db.collection(c).onSnapshot(snap=>{apply(c,snap);klaar(c);render()},err);
     db.doc('team/info').onSnapshot(snap=>{S.team=normTeam(snap.exists?snap.data():{});render()},err);
   })();
 }
@@ -651,6 +647,6 @@ window.S3={
   state:S,start,render,addView,on,onSubmit,hook,runHook,subscribe,
   get ai(){return ai},ask,
   data:{put,remove,getDoc,cur,curDoc,kringen,kringOf,kName,setKring,listDrivers,drivers:sorted,inKring,ensureLeden,blocked,consentOK,allZorgen,HOOFD,get mode(){return S.mode}},
-  util:{kSlot,segbar,stageBar,$,esc,uid,today,ymd,plusMonths,plusDays,parse,nl,clone,fld,flash,title,stageOf,statusLabel,statement,overdue,ledenList,focusKey,STAGES,STEPS,SOORTEN,PRIO}
+  util:{kSlot,segbar,stageBar,$,esc,uid,today,ymd,plusMonths,plusDays,parse,nl,clone,fld,flash,title,stageOf,statusLabel,statement,overdue,ledenList,focusKey,STAGES,STEPS,PRIO}
 };
 }

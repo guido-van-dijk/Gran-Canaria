@@ -3,7 +3,7 @@
 const S3=window.S3;
 const S=S3.state;
 const {esc,uid,today,nl,fld,flash,title,plusDays,statement,clone,STAGES}=S3.util;
-const COL='voorstellen';
+const COL='voorstellen',T=window.S3TAAL.T;
 const $=s=>document.querySelector(s);
 
 S3.subscribe(COL);
@@ -91,11 +91,11 @@ const STAPPEN=[
   {t:'Klaar',h:'Het voorstel gaat naar de driver. In het overleg presenteren de tuners het, en volgt het consentbesluit.',f:''}];
 const CHECKS=[
   ['helder','De situatie en wat er nodig is zijn helder genoeg beschreven.'],
-  ['org','Het is een driver voor de organisatie: erop reageren helpt de school waarde te creëren, verspilling te voorkomen of ongewenste gevolgen te vermijden.'],
+  ['org','Het is een driver voor de organisatie: erop reageren helpt de organisatie waarde te creëren, verspilling te voorkomen of ongewenste gevolgen te vermijden.'],
   ['kring','Het is relevant voor ons, deze kring, om erop te reageren. Zo niet, zet de driver dan door vanuit de backlog.'],
   ['past','Wat er nodig is (de beoogde uitkomst en de voorwaarden) is passend: lost het de situatie op, en is het haalbaar?']];
 const VAKKEN=[
-  ['beperking','Beperkingen','Wat beperkt de mogelijkheden: tijd, geld, regels, rooster, andere afspraken.'],
+  ['beperking','Beperkingen','Wat beperkt de mogelijkheden: tijd, geld, regels, planning, andere afspraken.'],
   ['middel','Middelen','Wat kunnen we gebruiken: mensen en hun ervaring, materiaal, budget, netwerk.'],
   ['overig','Overige informatie','Verwachtingen van betrokkenen, eerdere ervaringen, wat er al loopt.'],
   ['uitzoeken','Uit te zoeken','Vragen die nu niemand kan beantwoorden. Vul het antwoord in zodra het bekend is.']];
@@ -187,7 +187,7 @@ function sDoel(id,v,d){
   const did=v.driver;
   const ok=has(d.situatie)&&(has(d.behoefte)||has(d.uitkomst));
   return `${statement(d)}
-  <details class="mv"${ok?'':' open'}><summary>Driver aanscherpen</summary><div class="grid g2b" style="margin-top:10px"><div>${fld('Situatie','drivers',did,'situatie','area','Wat gebeurt er? Feitelijk, zonder oordeel.')}${fld('Effect','drivers',did,'effect','area','Wat is het gevolg voor de school, het team of de leerlingen?')}</div><div>${fld('Wat is nodig (requirement)','drivers',did,'behoefte','area','Een toestand die waardevol is om te bereiken. Nog geen oplossing.')}${fld('Waarom belangrijk','drivers',did,'impact','area','Wat levert reageren op, of wat kost het als we niets doen?')}</div></div></details>
+  <details class="mv"${ok?'':' open'}><summary>Driver aanscherpen</summary><div class="grid g2b" style="margin-top:10px"><div>${fld('Situatie','drivers',did,'situatie','area','Wat gebeurt er? Feitelijk, zonder oordeel.')}${fld('Effect','drivers',did,'effect','area',`Wat is het gevolg voor ${esc(T('geraakt'))}?`)}</div><div>${fld('Wat is nodig (requirement)','drivers',did,'behoefte','area','Een toestand die waardevol is om te bereiken. Nog geen oplossing.')}${fld('Waarom belangrijk','drivers',did,'impact','area','Wat levert reageren op, of wat kost het als we niets doen?')}</div></div></details>
   <h3 style="margin-top:16px">Wat is er nodig?</h3><p class="small mut">Beschrijf de gewenste toekomst, nog zonder de oplossing. Dat geeft richting en grenzen, en laat ruimte voor verschillende ideeën.</p>
   <div class="grid g2b">${fld('Beoogde uitkomst','drivers',did,'uitkomst','area','Welk concreet, waarneembaar resultaat willen we bereiken?')}${fld('Voorwaarden','drivers',did,'voorwaarden','area','Wat moet er geregeld zijn om die uitkomst te bereiken?')}</div>
   ${fld('Acceptatiecriteria','drivers',did,'criteria','area','Waaraan zien we dat het gelukt is? Concreet en toetsbaar.')}
@@ -202,7 +202,7 @@ function sVerdiep(id,v){
 function sInfo(id,v){
   const xs=L(v,'info');const sel=S.vfVak||'beperking';
   const pre=`<label class="f" for="vfVak"><span>Vak</span><select id="vfVak">${VAKKEN.map(([k,t])=>`<option value="${k}"${k===sel?' selected':''}>${t}</option>`).join('')}</select></label>`;
-  return alsBar(v,'info')+addForm('vfFInfo','Punt','Bijvoorbeeld: mentoren hebben in week 1 weinig tijd',pre)
+  return alsBar(v,'info')+addForm('vfFInfo','Punt','Bijvoorbeeld: '+T('info'),pre)
     +`<div class="vf-board">${VAKKEN.map(([k,t,h])=>{const ys=xs.map((x,i)=>({x,i})).filter(o=>o.x.vak===k);
       return `<section class="vf-vak" aria-label="${t}"><h3><span>${t}</span><span class="mut">${ys.length}</span></h3><p>${h}</p>${ys.length?`<ul class="vf-list">${ys.map(({x,i})=>itemHtml(id,'info',x,{extra:k==='uitzoeken'?fld('Antwoord',COL,id,`info.${i}.antwoord`,'text','','autocomplete="off"'):''})).join('')}</ul>`:'<p class="small mut">Nog leeg.</p>'}</section>`}).join('')}</div>`;
 }
@@ -214,7 +214,7 @@ function sVragen(id,v){
   const xs=L(v,'vragen');
   const groups=[['','Nog te sorteren'],...CATS].map(([k,t])=>{const ys=xs.filter(x=>(x.cat||'')===k);if(!ys.length&&k==='')return '';
     return `<section class="vf-grp vf-seg"><h3>${t} <span class="chip">${ys.length}</span></h3>${ys.length?`<ul class="vf-list">${ys.map(x=>qItem(id,x)).join('')}</ul>`:'<p class="small mut">Nog geen vragen.</p>'}</section>`}).join('');
-  return alsBar(v,'vragen')+addForm('vfFVraag','Open vraag','Bijvoorbeeld: hoe zorgen we dat een leerling weet bij wie hij terechtkan?')
+  return alsBar(v,'vragen')+addForm('vfFVraag','Open vraag','Bijvoorbeeld: '+T('vraag'))
     +(xs.length?groups:emptyLi('Nog geen vragen. Begin bijvoorbeeld met: wat is de eenvoudigste manier om te beginnen?'));
 }
 function sIdeeen(id,v){
@@ -226,7 +226,7 @@ function sIdeeen(id,v){
   const block=(q,ys)=>`<li class="vf-grp" style="margin:0"><div class="vf-it" style="border-color:var(--field)"><div class="vf-tx"><b>${esc(q?q.tekst:'Algemene ideeën')}</b>${q?`<span class="vf-by">${esc(catT(q.cat))}</span>`:''}</div></div>${ys.length?`<ul class="vf-ideas">${ys.map(x=>itemHtml(id,'ideeen',x)).join('')}</ul>`:'<p class="small mut" style="margin:6px 0 0 14px">Nog geen ideeën.</p>'}</li>`;
   const known=new Set(qs.map(q=>q.id));
   const loose=xs.filter(x=>!x.vraag||!known.has(x.vraag));
-  return alsBar(v,'ideeen')+addForm('vfFIdee','Idee','Bijvoorbeeld: elke brugklasser krijgt een buddy uit klas 3',pre)
+  return alsBar(v,'ideeen')+addForm('vfFIdee','Idee','Bijvoorbeeld: '+T('idee'),pre)
     +`<ul class="vf-list">${order.filter(q=>q.cat!=='later').map(q=>block(q,xs.filter(x=>x.vraag===q.id))).join('')}${block(null,loose)}</ul>`
     +(order.some(q=>q.cat==='later')?`<details class="mv"><summary>Vragen voor later (${order.filter(q=>q.cat==='later').length})</summary><ul class="vf-list" style="margin-top:10px">${order.filter(q=>q.cat==='later').map(q=>block(q,xs.filter(x=>x.vraag===q.id))).join('')}</ul></details>`:'');
 }
@@ -248,7 +248,7 @@ function material(v){
 function sSchrijven(id,v,d){
   const k='vf-'+id,ai=S.aiOut[k],busy=S.busy[k];
   const T=L(v,'tuners');
-  const coach=S3.ai?`<div class="row" style="margin:0 0 12px"><button type="button" class="b o" data-act="vfAi" data-id="${esc(id)}" ${busy?'disabled':''}>${busy?'Coach denkt na…':'Coach: maak een concept van de inbreng'}</button><span class="small mut">Een concept volgens het sjabloon. De tuners beslissen wat ze overnemen.</span></div>`
+  const coach=S3.ai?`<div class="row" style="margin:0 0 12px"><button type="button" class="b o" data-act="vfAi" data-id="${esc(id)}" ${busy?'disabled':''}>${busy?'Coach denkt na…':'AI-coach: maak een concept van de inbreng'}</button><span class="small mut">Een concept volgens het sjabloon. De tuners beslissen wat ze overnemen.</span></div>`
     +(ai&&typeof ai==='object'?`<div class="ai"><p><b>Concept van de coach</b>${ai.toelichting?': '+esc(ai.toelichting):''}</p><p class="vf-pre">${esc(compose({vs:ai,tuners:[]},null))}</p><div class="row"><button type="button" class="b o" data-act="vfAiTake" data-id="${esc(id)}">Overnemen in het sjabloon</button><button type="button" class="b o" data-act="vfAiDrop" data-id="${esc(id)}">Verwerpen</button></div></div>`:''):'';
   return `<div class="stmt"><p><b>Doel:</b> ${esc(d.uitkomst||d.behoefte||'…')}</p>${has(d.voorwaarden)?`<p><b>Voorwaarden:</b> ${esc(d.voorwaarden)}</p>`:''}${has(d.criteria)?`<p><b>Acceptatiecriteria:</b> ${esc(d.criteria)}</p>`:''}<p class="small mut">Tuners: ${T.length?T.map(esc).join(', '):'nog niet gekozen'}</p></div>
   <div class="grid g2b"><div>${coach}
@@ -433,7 +433,7 @@ async function aiDraft(id){
   const data={driver:{titel:d.titel||'',situatie:d.situatie||d.spanning||'',effect:d.effect||'',behoefte:d.behoefte||''},beoogdeUitkomst:d.uitkomst||'',voorwaarden:d.voorwaarden||'',acceptatiecriteria:d.criteria||'',
     beperkingen:info('beperking'),middelen:info('middel'),overigeInformatie:info('overig'),uitTeZoeken:info('uitzoeken'),inzichten:L(v,'verdiep').map(x=>x.tekst),
     essentieel:q('essentieel'),wenselijk:q('wenselijk'),algemeneIdeeen:L(v,'ideeen').filter(x=>!x.vraag||!known.has(x.vraag)).map(x=>x.tekst),tuners:L(v,'tuners'),leden:leden()};
-  const r=await S3.ask(k,`Je bent een ervaren coach in Sociocratie 3.0 en helpt de tuners van een Nederlands schoolteam. Maak van de inbreng hieronder één samenhangend conceptvoorstel, zoals bij het S3-patroon Proposal Forming. Het voorstel reageert op de driver en vervult de beoogde uitkomst. Gebruik vooral ideeën die de essentiële vragen beantwoorden, combineer waar het kan, en houd rekening met de beperkingen en middelen. Houd het klein en concreet: goed genoeg voor nu, veilig genoeg om te proberen, liefst een eerste stap met een vroege evaluatie. Verzin geen namen die niet in de leden of tuners staan. Schrijf helder, kort Nederlands, zonder jargon.
+  const r=await S3.ask(k,`Je bent een ervaren coach in Sociocratie 3.0 en helpt de tuners van een team ${T('in')}. Maak van de inbreng hieronder één samenhangend conceptvoorstel, zoals bij het S3-patroon Proposal Forming. Het voorstel reageert op de driver en vervult de beoogde uitkomst. Gebruik vooral ideeën die de essentiële vragen beantwoorden, combineer waar het kan, en houd rekening met de beperkingen en middelen. Houd het klein en concreet: goed genoeg voor nu, veilig genoeg om te proberen, liefst een eerste stap met een vroege evaluatie. Verzin geen namen die niet in de leden of tuners staan. Schrijf helder, kort Nederlands, zonder jargon.
 Antwoord uitsluitend met JSON: {"wat":"wat en hoe, met de reden in één zin (max 80 woorden)","wie":"wie waarvoor zorgt","termijn":"wanneer het start en eventueel tot wanneer","middelen":"tijd, geld of materiaal","evaluatieWeken":6,"criteria":"waaraan zien we bij de evaluatie dat het werkt","toelichting":"één zin: welke ideeën je hebt gecombineerd"}
 Inbreng: ${JSON.stringify(data)}`);
   if(r&&typeof r==='object'){
