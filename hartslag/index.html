@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161c">
+<title>Hartslag via camera</title>
+<style>
+  :root { --bg: #14161c; --card: #1e212a; --tekst: #eef0f4; --zacht: #9aa1b2; --accent: #ff4d6d; --ok: #3ccf8e; --let: #f5b342; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--tekst); transition: background .3s; }
+  main { max-width: 480px; margin: 0 auto; padding: 20px 18px 40px; }
+  h1 { font-size: 1.4rem; margin: 4px 0 2px; }
+  h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  p { margin: 6px 0; }
+  .sub { color: var(--zacht); margin-bottom: 18px; }
+  .kaart { background: var(--card); border-radius: 16px; padding: 16px; margin: 14px 0; }
+  .keuze { display: flex; gap: 8px; }
+  .keuze label { flex: 1; border: 1px solid #333846; border-radius: 12px; padding: 10px; cursor: pointer; font-size: .9rem; }
+  .keuze input { margin-right: 6px; }
+  .keuze label:has(input:checked) { border-color: var(--accent); }
+  button { font: inherit; border: 0; border-radius: 999px; padding: 14px 22px; cursor: pointer; }
+  .hoofd { width: 100%; background: var(--accent); color: #fff; font-weight: 600; font-size: 1.05rem; }
+  .tweede { background: #2b2f3b; color: var(--tekst); }
+  ol { padding-left: 20px; margin: 6px 0; color: var(--zacht); }
+  .klein { font-size: .82rem; color: var(--zacht); }
+  .verborgen { display: none !important; }
+
+  /* Meetscherm. Met de voorcamera wordt het scherm wit: het scherm is de lamp. */
+  #meet { text-align: center; }
+  body.lamp { background: #fff; color: #111; }
+  body.lamp #meet .kaart { background: #f2f2f2; }
+  body.lamp .klein, body.lamp .sub { color: #555; }
+  .ring { position: relative; width: 220px; height: 220px; margin: 10px auto; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring .bpm { position: absolute; inset: 0; display: grid; place-content: center; }
+  .ring .getal { font-size: 3.2rem; font-weight: 700; line-height: 1; }
+  .hart { display: inline-block; color: var(--accent); }
+  .hart.klop { animation: klop .35s ease-out; }
+  @keyframes klop { 40% { transform: scale(1.35); } }
+  #golf { width: 100%; height: 90px; display: block; }
+  #status { min-height: 2.9em; font-weight: 500; }
+  #video { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; background: #000; }
+
+  .uitslag { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+  .uitslag b { display: block; font-size: 1.7rem; }
+  .tip { border-left: 3px solid var(--let); padding-left: 10px; margin-top: 12px; }
+  select { font: inherit; padding: 10px; border-radius: 10px; background: #2b2f3b; color: var(--tekst); border: 0; width: 100%; margin: 10px 0; }
+  #trend { width: 100%; height: 120px; display: block; }
+  .lijst { list-style: none; padding: 0; margin: 8px 0 0; }
+  .lijst li { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid #2b2f3b; font-size: .92rem; }
+  .q-goed { color: var(--ok); } .q-redelijk { color: var(--let); } .q-zwak { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <section id="start">
+    <h1><span class="hart">♥</span> Hartslag via camera</h1>
+    <p class="sub">Meet je hartslag en herstel (HRV) met licht door je vingertop.</p>
+
+    <div class="kaart">
+      <h2>Camera</h2>
+      <div class="keuze">
+        <label><input type="radio" name="cam" value="user" checked>Voorcamera<br><span class="klein">het scherm is de lamp</span></label>
+        <label><input type="radio" name="cam" value="environment">Achtercamera<br><span class="klein">met flitser, nauwkeuriger</span></label>
+      </div>
+    </div>
+
+    <div class="kaart">
+      <h2>Zo meet je</h2>
+      <ol>
+        <li>Zet je schermhelderheid op maximaal.</li>
+        <li>Leg je wijsvingertop licht over de camera. Niet drukken: dan stopt de bloedstroom.</li>
+        <li>Zit stil en adem rustig. De meting duurt 30 seconden.</li>
+      </ol>
+      <p class="klein">Voor een vergelijkbare rustmeting: meet elke ochtend op hetzelfde moment, zittend, voor koffie of training.</p>
+    </div>
+
+    <button class="hoofd" id="knopStart">Start meting</button>
+    <p id="fout" class="klein q-zwak"></p>
+  </section>
+
+  <section id="meet" class="verborgen">
+    <video id="video" playsinline muted></video>
+    <div class="ring">
+      <svg width="220" height="220" viewBox="0 0 220 220">
+        <circle cx="110" cy="110" r="96" fill="none" stroke="#8883" stroke-width="12"/>
+        <circle id="voortgang" cx="110" cy="110" r="96" fill="none" stroke="#ff4d6d" stroke-width="12" stroke-linecap="round" stroke-dasharray="603.2" stroke-dashoffset="603.2"/>
+      </svg>
+      <div class="bpm"><span class="getal" id="liveBpm">--</span><span><span class="hart" id="liveHart">♥</span> BPM</span></div>
+    </div>
+    <p id="status">Camera starten…</p>
+    <div class="kaart"><canvas id="golf"></canvas></div>
+    <button class="tweede" id="knopStop">Stoppen</button>
+  </section>
+
+  <section id="klaar" class="verborgen">
+    <h1>Je meting</h1>
+    <div class="kaart">
+      <div class="uitslag">
+        <div><b id="rBpm">--</b><span class="klein">BPM</span></div>
+        <div><b id="rHrv">--</b><span class="klein">HRV (ms)</span></div>
+        <div><b id="rQ">--</b><span class="klein">signaal</span></div>
+      </div>
+      <p class="tip" id="rTip"></p>
+      <select id="context">
+        <option value="rust">Rust (ochtend)</option>
+        <option value="voor">Voor training</option>
+        <option value="na">Direct na training</option>
+        <option value="herstel">2 min na training</option>
+        <option value="anders">Anders</option>
+      </select>
+      <div class="keuze">
+        <button class="hoofd" id="knopOpslaan">Opslaan</button>
+        <button class="tweede" id="knopOpnieuw">Opnieuw</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="geschiedenis" class="kaart">
+    <h2>Rusthartslag-trend</h2>
+    <canvas id="trend"></canvas>
+    <ul class="lijst" id="lijst"></ul>
+  </section>
+
+  <p class="klein">Dit is geen medisch hulpmiddel. De waarden zijn een indicatie voor training en herstel. Twijfel je over je gezondheid, neem dan contact op met een arts. Beelden blijven op je toestel, metingen worden alleen lokaal in deze browser bewaard.</p>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
