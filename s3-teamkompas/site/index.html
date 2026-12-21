@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>S3 Teamkompas: minder praten, meer besluiten</title>
-<meta name="description" content="S3 Teamkompas leidt teams van een spanning naar een besluit met consent, volgens Sociocratie 3.0. Met een hackathonmodus, accounts per persoon en op je eigen server.">
+<meta name="description" content="S3 Teamkompas leidt teams van een spanning naar een besluit met consent, volgens Sociocratie 3.0. Met een hackathonmodus, accounts per persoon, gehost in de EU.">
 <meta property="og:title" content="S3 Teamkompas: minder praten, meer besluiten">
 <meta property="og:description" content="Van spanning naar besluit met Sociocratie 3.0. Ook voor hackathons met design thinking.">
 <meta property="og:image" content="/site/img/poster-hackathon.jpg">
@@ -28,7 +28,8 @@ header{position:sticky;top:0;z-index:5;background:rgba(13,14,16,.92);backdrop-fi
 header .wrap{display:flex;align-items:center;gap:28px;min-height:72px}
 .brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:20px;text-decoration:none;letter-spacing:-.01em}
 .mark{width:36px;height:36px;border-radius:10px;background:var(--acc);display:grid;place-items:center;flex:none}
-header nav{display:flex;gap:22px;margin-left:auto}
+header nav{display:flex;gap:20px;margin-left:auto}
+header nav a,.brand{white-space:nowrap}
 header nav a{text-decoration:none;color:#d6d8de;font-size:16px;padding:10px 0}
 header nav a:hover{color:#fff}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;font-weight:600;font-size:16px;text-decoration:none;border:2px solid transparent;cursor:pointer;white-space:nowrap}
@@ -145,19 +146,42 @@ footer a{color:#fff}
 #mnav{background:var(--dark);border-top:1px solid #ffffff1a;padding:8px 0 24px}
 [hidden]{display:none!important}
 #mnav nav{display:block;margin:0}
+#mnav .wrap{display:block;min-height:0}
+#mnav{max-height:calc(100dvh - 72px);overflow-y:auto;overscroll-behavior:contain}
+#mnav a.l[aria-current="true"]{box-shadow:none;color:var(--acc)}
 #mnav a.l{display:block;color:#fff;text-decoration:none;font-size:20px;font-weight:600;padding:14px 0;border-bottom:1px solid #ffffff14}
 #mnav .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
 header nav a[aria-current="true"]{color:#fff;box-shadow:inset 0 -2px 0 var(--acc)}
+/* prijzen */
+.prices{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:48px}
+.price{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:28px;display:flex;flex-direction:column}
+.price.top{border:2px solid var(--acc-ink);box-shadow:0 20px 50px #0d0e1014}
+.price .tag{align-self:flex-start;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:var(--acc-ink);color:#fff;border-radius:999px;padding:4px 10px;margin-bottom:10px}
+.price h3{font-size:22px;margin:0 0 4px}
+.price .wie{color:var(--ink2);font-size:16px;margin:0 0 18px}
+.price .bedrag{font-size:34px;font-weight:800;letter-spacing:-.02em;margin:0}
+.price .per{color:var(--ink2);font-size:15px;margin:0 0 18px}
+.price ul{margin:0 0 22px;padding-left:18px;color:var(--ink2);font-size:16px}
+.price ul li{margin-bottom:6px}
+.price .btn{margin-top:auto;align-self:flex-start}
+.extra{display:grid;grid-template-columns:repeat(2,1fr);gap:0 40px;margin-top:40px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 28px}
+.extra div{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.extra dt{font-weight:600}
+.extra dd{margin:0;color:var(--ink2);text-align:right;white-space:nowrap}
+.pnote{color:var(--ink2);font-size:15px;margin-top:18px}
+@media (max-width:1100px){.prices{grid-template-columns:1fr 1fr}}
+@media (max-width:700px){.prices,.extra{grid-template-columns:1fr}.extra div{flex-direction:column;gap:2px}.extra dd{white-space:normal;text-align:left}}
 /* formulier */
 .cbox form{display:grid;gap:16px}
 .cbox fieldset{border:0;padding:0;margin:0}
+.cbox legend{padding:0}
 .cbox legend,.cbox label>span{display:block;font-weight:600;font-size:16px;margin-bottom:6px}
 .cbox label>span i{font-style:normal;font-weight:400;color:var(--mut)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips label{position:relative}
 .chips input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.chips span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:2px solid var(--line);border-radius:999px;font-size:15px;font-weight:500;cursor:pointer}
-.chips input:checked+span{background:var(--ink);border-color:var(--ink);color:#fff}
+.cbox .chips span{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin:0;padding:0 18px;line-height:1.2;border:2px solid var(--line);border-radius:999px;font-size:15px;font-weight:500;cursor:pointer}
+.cbox .chips input:checked+span{background:var(--ink);border-color:var(--ink);color:#fff}
 .chips input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
 .cbox input[type=text],.cbox input[type=email],.cbox textarea{width:100%;font:inherit;font-size:17px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
 .cbox input:focus,.cbox textarea:focus{outline:none;border-color:var(--ink)}
@@ -171,10 +195,12 @@ header nav a[aria-current="true"]{color:#fff;box-shadow:inset 0 -2px 0 var(--acc
 .or{font-size:15px;color:var(--mut);border-top:1px solid var(--line);padding-top:16px}
 .or a{color:var(--ink);font-weight:600}
 @media (max-width:560px){.two{grid-template-columns:1fr}}
-@media (max-width:980px){
+@media (max-width:1240px){
   .menu-btn{display:inline-flex}
   header nav{display:none}
   .hbtn{margin-left:auto}
+}
+@media (max-width:980px){
   .hero .wrap,.step,.step:nth-child(even),.vid .wrap,.hk,.roles,.niet .wrap{grid-template-columns:1fr}
   .step:nth-child(even) .t{order:0}
   .hero .wrap{padding:56px 0 64px;gap:40px}
@@ -201,7 +227,8 @@ header nav a[aria-current="true"]{color:#fff;box-shadow:inset 0 -2px 0 var(--acc
       <a href="#wat">Wat is het</a>
       <a href="#hoe">Hoe het werkt</a>
       <a href="#hackathon">Hackathon</a>
-      <a href="#eigen-server">Eigen server</a>
+      <a href="#hosting">Hosting</a>
+      <a href="#prijzen">Prijzen</a>
       <a href="#vragen">Vragen</a>
       <a href="#contact">Contact</a>
     </nav>
@@ -218,11 +245,12 @@ header nav a[aria-current="true"]{color:#fff;box-shadow:inset 0 -2px 0 var(--acc
         <a class="l" href="#hoe">Hoe het werkt</a>
         <a class="l" href="#video">Video</a>
         <a class="l" href="#hackathon">Hackathon</a>
-        <a class="l" href="#eigen-server">Eigen server</a>
+        <a class="l" href="#hosting">Hosting</a>
+        <a class="l" href="#prijzen">Prijzen</a>
         <a class="l" href="#vragen">Vragen</a>
         <a class="l" href="#contact">Contact</a>
       </nav>
-      <div class="row"><a class="btn a" href="/app/?demo">Probeer de demo</a><a class="btn o" href="/app/">Inloggen</a></div>
+      <div class="row"><a class="btn a" href="/app/?demo">Probeer de demo</a></div>
     </div>
   </div>
 </header>
@@ -257,9 +285,9 @@ header nav a[aria-current="true"]{color:#fff;box-shadow:inset 0 -2px 0 var(--acc
     <p class="sub">Sociocratie 3.0 (S3) is een vrij beschikbare verzameling werkwijzen om samen te organiseren en te besluiten. S3 Teamkompas zet die werkwijzen om in stappen die een team in een overleg doorloopt: spanningen, drivers, consentbesluiten, evaluaties, rollen, domeinen en voorstellen.</p>
     <dl class="info">
       <div><dt>Voor wie</dt><dd>Teams en organisaties die met S3 werken of willen beginnen, de facilitators die hun overleggen leiden, en organisatoren van hackathons.</dd></div>
-      <div><dt>Wat je nodig hebt</dt><dd>Een browser. Voor gebruik met je team een server met Docker. Voor de AI-coach eventueel een eigen Azure OpenAI- of Claude-sleutel.</dd></div>
+      <div><dt>Wat je nodig hebt</dt><dd>Alleen een browser. Wij regelen de server, de back-ups en de updates. Niets te installeren.</dd></div>
       <div><dt>Taal en sector</dt><dd>Volledig Nederlands. De voorbeelden en woorden passen zich aan je soort organisatie aan: algemeen, onderwijs, zorg of overheid.</dd></div>
-      <div><dt>Kosten</dt><dd>Op aanvraag. In een eerste gesprek kijken we wat bij je organisatie past.</dd></div>
+      <div><dt>Kosten</dt><dd>Vanaf &euro;&nbsp;590 per jaar, per organisatie en niet per persoon. <a href="#prijzen">Bekijk de prijzen</a>.</dd></div>
     </dl>
   </div>
 </section>
@@ -347,26 +375,26 @@ header nav a[aria-current="true"]{color:#fff;box-shadow:inset 0 -2px 0 var(--acc
   </div>
 </section>
 
-<section id="eigen-server" aria-labelledby="h-server">
+<section id="hosting" aria-labelledby="h-server">
   <div class="wrap">
-    <p class="kick">Beheer</p>
-    <h2 id="h-server">Op je eigen server, <em>met eigen accounts.</em></h2>
-    <p class="sub">S3 Teamkompas draait als Docker-container bij jou. De gegevens van je organisatie staan op je eigen server.</p>
+    <p class="kick">Hosting</p>
+    <h2 id="h-server">Wij beheren de app, <em>jullie werken samen.</em></h2>
+    <p class="sub">S3 Teamkompas draait voor jullie op een beveiligde server in de EU, in een eigen omgeving per organisatie. Wij regelen de hosting, de back-ups en de updates.</p>
     <div class="cards">
       <div class="card">
         <span class="ic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span>
-        <h3>Eén commando</h3>
-        <p>Met <code>docker compose up -d</code> staat de app klaar. Collega's werken live samen: wat de een invult, ziet de ander direct.</p>
+        <h3>Direct aan de slag</h3>
+        <p>Jullie krijgen een eigen omgeving die klaarstaat. Collega's werken live samen: wat de een invult, ziet de ander direct.</p>
       </div>
       <div class="card">
         <span class="ic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.2 3.2 0 010 7M21 20c0-2.6-1.6-4.8-4-5.6"/></svg></span>
         <h3>Accounts per persoon</h3>
-        <p>Iedereen logt in met een eigen account. De server controleert bij elk verzoek wat iemand mag.</p>
+        <p>Iedereen logt in met een eigen account. De app controleert bij elk verzoek wat iemand mag.</p>
       </div>
       <div class="card">
         <span class="ic" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L4.8 8.3l5-.7z"/></svg></span>
-        <h3>Coach via je eigen Azure</h3>
-        <p>Optioneel: een AI-coach die meedenkt over drivers en voorstellen, via je eigen Azure OpenAI of Claude. De sleutels blijven op de server.</p>
+        <h3>AI-coach als je wilt</h3>
+        <p>Optioneel: een AI-coach die meedenkt over drivers en voorstellen, via Azure OpenAI in de EU. De coach beslist niets, dat doet de kring.</p>
       </div>
     </div>
     <div class="roles">
@@ -381,6 +409,48 @@ header nav a[aria-current="true"]{color:#fff;box-shadow:inset 0 -2px 0 var(--acc
   </div>
 </section>
 
+<section id="prijzen" aria-labelledby="h-prijzen">
+  <div class="wrap">
+    <p class="kick">Prijzen</p>
+    <h2 id="h-prijzen">Eén prijs per organisatie, <em>niet per persoon.</em></h2>
+    <p class="sub">Iedereen mag meedoen zonder dat de rekening oploopt. Wij hosten de app voor je in de EU, met back-ups en updates. Alle bedragen zijn per jaar en exclusief btw.</p>
+    <div class="prices">
+      <div class="price">
+        <h3>Team</h3><p class="wie">Eén team of kring</p>
+        <p class="bedrag">&euro;&nbsp;590</p><p class="per">per jaar</p>
+        <ul><li>Tot 15 accounts</li><li>Alle S3-stappen en de hackathonmodus</li><li>AI-coach met redelijk gebruik</li></ul>
+        <a class="btn l" href="#contact" data-onderwerp="Een demo of eerste gesprek">Neem contact op</a>
+      </div>
+      <div class="price top">
+        <span class="tag">Meest gekozen</span>
+        <h3>Organisatie</h3><p class="wie">Meerdere kringen</p>
+        <p class="bedrag">&euro;&nbsp;1.790</p><p class="per">per jaar</p>
+        <ul><li>Tot 75 accounts</li><li>Onbeperkt kringen</li><li>Alles uit Team</li></ul>
+        <a class="btn a" href="#contact" data-onderwerp="Een demo of eerste gesprek">Neem contact op</a>
+      </div>
+      <div class="price">
+        <h3>Groot</h3><p class="wie">De hele organisatie</p>
+        <p class="bedrag">&euro;&nbsp;3.900</p><p class="per">per jaar</p>
+        <ul><li>Tot 250 accounts</li><li>Eigen subdomein</li><li>Alles uit Organisatie</li></ul>
+        <a class="btn l" href="#contact" data-onderwerp="Een demo of eerste gesprek">Neem contact op</a>
+      </div>
+      <div class="price">
+        <h3>Maatwerk</h3><p class="wie">Grotere of bijzondere situaties</p>
+        <p class="bedrag">Op aanvraag</p><p class="per">&nbsp;</p>
+        <ul><li>Meer dan 250 accounts</li><li>Meerdere organisaties of locaties</li><li>Afspraken over beheer en ondersteuning</li></ul>
+        <a class="btn l" href="#contact" data-onderwerp="Informatie aanvragen">Neem contact op</a>
+      </div>
+    </div>
+    <dl class="extra">
+      <div><dt>Inrichting en startsessie van twee uur</dt><dd>&euro;&nbsp;750 eenmalig</dd></div>
+      <div><dt>Proefperiode van drie maanden</dt><dd>&euro;&nbsp;495, verrekend bij een jaar</dd></div>
+      <div><dt>Begeleiding: starten met S3, drie sessies</dt><dd>&euro;&nbsp;2.950</dd></div>
+      <div><dt>Hackathon met begeleiding</dt><dd>vanaf &euro;&nbsp;2.500</dd></div>
+    </dl>
+    <p class="pnote">Wil je de AI-coach met je eigen Azure-sleutel gebruiken? Dat kan in elk pakket. Een verwerkersovereenkomst sluiten we standaard af.</p>
+  </div>
+</section>
+
 <section id="vragen" aria-labelledby="h-vragen">
   <div class="wrap">
     <p class="kick">Veelgestelde vragen</p>
@@ -389,8 +459,8 @@ header nav a[aria-current="true"]{color:#fff;box-shadow:inset 0 -2px 0 var(--acc
       <details><summary>Moet ik Sociocratie 3.0 al kennen?</summary><p>Nee. Elke stap legt uit wat je doet en waarom, en de tab Uitleg beschrijft de belangrijkste begrippen. Wel helpt het als één persoon in het team de overleggen leidt.</p></details>
       <details><summary>Kan ik het uitproberen zonder account?</summary><p>Ja. De <a href="/app/?demo">demo</a> laat een verzonnen organisatie zien met kringen, besluiten en een hackathon. Je kunt alles aanklikken. Er wordt niets opgeslagen.</p></details>
       <details><summary>Werken collega's tegelijk in dezelfde gegevens?</summary><p>Ja. Iedereen logt in met een eigen account en ziet wijzigingen van anderen direct, ook tijdens een overleg.</p></details>
-      <details><summary>Waar staan onze gegevens?</summary><p>Op de server waar de app draait. Bij een eigen server is dat jullie eigen omgeving. Een beheerder kan op elk moment een back-up downloaden.</p></details>
-      <details><summary>Is de AI-coach verplicht?</summary><p>Nee. De app werkt volledig zonder. Zet je de coach aan, dan gaat dat via je eigen Azure OpenAI of via Claude, met een sleutel die alleen op de server staat.</p></details>
+      <details><summary>Waar staan onze gegevens?</summary><p>Op een beveiligde server in de EU, in een eigen omgeving voor jullie organisatie. Een beheerder kan op elk moment een back-up downloaden. We sluiten standaard een verwerkersovereenkomst af.</p></details>
+      <details><summary>Is de AI-coach verplicht?</summary><p>Nee. De app werkt volledig zonder. Zet je de coach aan, dan gaat dat via Azure OpenAI in de EU, of met jullie eigen Azure-sleutel. Sleutels staan alleen op de server, nooit in de app.</p></details>
       <details><summary>Kunnen we de hackathonmodus los gebruiken?</summary><p>Ja. Je zet een hackathon op met uitdagingen en teams, en na afloop gaan de resultaten naar de backlog van de kring die erover gaat. Daarvoor hoeft de rest van de organisatie nog niet met S3 te werken.</p></details>
       <details><summary>Mogen we de S3-teksten gebruiken?</summary><p>Ja. Het S3-materiaal is gepubliceerd onder CC BY-SA 4.0. De Nederlandse bewerkingen in de app worden onder dezelfde licentie gedeeld, met naamsvermelding van de makers van S3.</p></details>
     </div>
@@ -465,14 +535,15 @@ header nav a[aria-current="true"]{color:#fff;box-shadow:inset 0 -2px 0 var(--acc
   btn.addEventListener('click',function(){zet(btn.getAttribute('aria-expanded')!=='true')});
   m.addEventListener('click',function(e){if(e.target.closest('a'))zet(false)});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden){zet(false);btn.focus()}});
-  addEventListener('resize',function(){if(innerWidth>980&&!m.hidden)zet(false)});
+  addEventListener('resize',function(){if(innerWidth>1240&&!m.hidden)zet(false)});
   // laat in het menu zien in welk deel je bent
   var links=[].slice.call(document.querySelectorAll('header nav a[href^="#"]'));
   if('IntersectionObserver' in window){
     var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(a){a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+e.target.id);if(a.hasAttribute('aria-current'))a.setAttribute('aria-current','true')})}})},{rootMargin:'-45% 0px -50% 0px'});
-    ['wat','hoe','video','hackathon','eigen-server','vragen','contact'].forEach(function(id){var el=document.getElementById(id);if(el)io.observe(el)});
+    ['wat','hoe','video','hackathon','hosting','prijzen','vragen','contact'].forEach(function(id){var el=document.getElementById(id);if(el)io.observe(el)});
   }
   // contactformulier
+  document.addEventListener('click',function(e){var a=e.target.closest('[data-onderwerp]');if(!a)return;var r=document.querySelector('#cform input[name=onderwerp][value="'+a.getAttribute('data-onderwerp')+'"]');if(r)r.checked=true});
   var f=document.getElementById('cform'),err=document.getElementById('cerr'),ok=document.getElementById('cok'),send=document.getElementById('csend');
   function fout(t,veld){err.textContent=t;err.hidden=false;[].forEach.call(f.querySelectorAll('[aria-invalid]'),function(x){x.removeAttribute('aria-invalid')});if(veld&&f.elements[veld]&&f.elements[veld].focus){f.elements[veld].setAttribute('aria-invalid','true');f.elements[veld].focus()}}
   f.addEventListener('submit',function(e){

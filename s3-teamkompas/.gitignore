@@ -1,2 +1,6 @@
 data/
+node_modules/
+# Geheimen (sleutels, wachtwoorden): alleen op de server, nooit in git
 .env
+.env.*
+!.env.example

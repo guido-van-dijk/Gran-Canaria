@@ -53,7 +53,10 @@ Liever vooraf instellen? Zet `ADMIN_EMAIL` en `ADMIN_PASSWORD` (minstens 10 teke
 
 ### Instellingen
 
-Zet de instellingen in een bestand `.env` naast `docker-compose.yml`:
+Zet de instellingen in een bestand `.env` naast `docker-compose.yml`. Begin met een kopie van het voorbeeld: `cp .env.example .env`.
+
+Sleutels en wachtwoorden horen alleen in `.env` op de server. Dat bestand staat in `.gitignore` en `.dockerignore`, dus het komt nooit in git of in het Docker-image. `npm test` controleert ook dat er geen `.env`-bestand en geen sleutel in git staat. Staat er toch ooit een sleutel op GitHub, maak dan direct een nieuwe aan en zet de oude uit.
+
 
 ```env
 ADMIN_EMAIL=
@@ -70,6 +73,7 @@ AZURE_OPENAI_DEPLOYMENT=
 | `TRUST_PROXY` | `1`: de server vertrouwt `X-Forwarded-For` en `X-Forwarded-Proto` van je reverse proxy (voor het IP-adres bij inlogpogingen en de HTTPS-cookie). Alleen aanzetten achter een proxy. |
 | `LANDING` | `1`: de landingspagina (map `site/`) staat op `/` en de app op `/app/`. Zonder deze instelling staat de app op `/`, zoals voorheen. De app is altijd ook via `/app/` bereikbaar. |
 | `CONTACT_WEBHOOK` | Optioneel. Een `https://`-adres (bijvoorbeeld een webhook van Power Automate of n8n) dat elk nieuw contactbericht als JSON ontvangt, zodat je er een e-mail van kunt maken. De server verstuurt zelf geen e-mail. |
+| `AUDIT_DAYS` | Hoeveel dagen het logboek (`DATA_DIR/audit.log`, met inlogpogingen en beheeracties) regels bewaart. Standaard `365`. De server ruimt oudere regels op bij de start en daarna elke dag. |
 | `APP_PASSWORD` | Vervallen. Vervangen door accounts; de server negeert het en meldt dat bij de start. |
 | `AZURE_OPENAI_ENDPOINT` | Adres van je eigen Azure-resource. Vul de drie Azure-instellingen samen in; bij een of twee blijft de coach uit. |
 | `AZURE_OPENAI_API_KEY` | Sleutel van die resource. Zet hem alleen in `.env`, nooit in git. |

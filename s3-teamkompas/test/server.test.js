@@ -350,3 +350,23 @@ test('contactformulier: openbaar versturen, alleen beheerders lezen', async () =
   assert.equal(l.body.berichten.length, 4); assert.ok(!l.body.berichten.some(x => x.id === m.id));
   await s.stop();
 });
+
+test('logboek: regels ouder dan AUDIT_DAYS worden bij de start verwijderd', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 's3t-'));
+  const oud = new Date(Date.now() - 400 * 864e5).toISOString(), nieuw = new Date(Date.now() - 10 * 864e5).toISOString();
+  fs.writeFileSync(path.join(dir, 'audit.log'), [
+    JSON.stringify({ tijd: oud, actie: 'inloggen', ip: '1.2.3.4' }),
+    JSON.stringify({ tijd: nieuw, actie: 'inloggen', ip: '1.2.3.5' }),
+    'geen json',
+  ].join('\n') + '\n');
+  const s = await start({}, dir);
+  const regels = fs.readFileSync(path.join(dir, 'audit.log'), 'utf8').trim().split('\n');
+  assert.equal(regels.length, 2);
+  assert.ok(regels.some(r => r.includes(nieuw))); assert.ok(!regels.some(r => r.includes(oud)));
+  assert.equal(fs.statSync(path.join(dir, 'audit.log')).mode & 0o777, 0o600);
+  assert.match(s.out(), /1 regels ouder dan 365 dagen verwijderd/);
+  await s.stop();
+  const s2 = await start({ AUDIT_DAYS: '5' }, dir);
+  assert.equal(fs.readFileSync(path.join(dir, 'audit.log'), 'utf8').trim().split('\n').length, 1);
+  await s2.stop();
+});
